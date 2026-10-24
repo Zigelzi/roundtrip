@@ -11,6 +11,7 @@ import (
 
 	"github.com/Zigelzi/roundtrip/cmd/web/view"
 	"github.com/Zigelzi/roundtrip/internal/db"
+	"github.com/Zigelzi/roundtrip/internal/packing"
 )
 
 // handleBasics renders every family member's basics (milestone 06), in the
@@ -100,7 +101,7 @@ func (app *application) handleSaveBasic(w http.ResponseWriter, r *http.Request) 
 
 	rows, err := app.queries.UpdateBasicItem(r.Context(), db.UpdateBasicItemParams{
 		Name:    form.Name,
-		NameKey: itemKey(form.Name),
+		NameKey: packing.ItemKey(form.Name),
 		PerDay:  perDay,
 		Fixed:   fixed,
 		ID:      id,
@@ -155,7 +156,7 @@ func siblingsOf(sections []view.MemberBasics, id int64) siblings {
 // it is spelled on the page.
 func alreadyHasBasic(s siblings, name string) string {
 	for _, o := range s.others {
-		if itemKey(o.Name) == itemKey(name) {
+		if packing.ItemKey(o.Name) == packing.ItemKey(name) {
 			return fmt.Sprintf("%s already has %s.", s.member, o.Name)
 		}
 	}
@@ -169,7 +170,7 @@ func validateBasic(form view.BasicEdit, s siblings) (perDay, fixed int64, errs [
 		errs = append(errs, noBasicName)
 	} else {
 		for _, o := range s.others {
-			if itemKey(o.Name) == itemKey(form.Name) {
+			if packing.ItemKey(o.Name) == packing.ItemKey(form.Name) {
 				errs = append(errs, alreadyHasBasic(s, form.Name))
 				break
 			}
@@ -228,7 +229,7 @@ func (app *application) handleAddBasic(w http.ResponseWriter, r *http.Request) {
 	err = app.queries.CreateBasicItem(r.Context(), db.CreateBasicItemParams{
 		FamilyMemberID: memberID,
 		Name:           form.Name,
-		NameKey:        itemKey(form.Name),
+		NameKey:        packing.ItemKey(form.Name),
 		PerDay:         perDay,
 		Fixed:          fixed,
 	})

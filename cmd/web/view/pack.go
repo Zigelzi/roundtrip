@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
+
+	"github.com/Zigelzi/roundtrip/internal/packing"
 )
 
 // PackPageData is everything the packing page shows. It is a separate view
@@ -90,8 +92,8 @@ func (p PackPageData) FilterOrder() []PackMember {
 type PackMember struct {
 	ID     int64
 	Name   string
-	ToPack []Item
-	Packed []Item
+	ToPack []packing.Item
+	Packed []packing.Item
 }
 
 // HasItems says whether the member is on the trip at all. A member with
@@ -111,7 +113,7 @@ func (m PackMember) Total() int {
 func (m PackMember) PreparedCount() int {
 	n := 0
 	for _, it := range m.ToPack {
-		if it.Prepared {
+		if it.IsPrepared() {
 			n++
 		}
 	}

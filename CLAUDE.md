@@ -12,7 +12,7 @@ Deliberately not restated here. This file is loaded every session, which makes i
 
 Do not restate any of that here. Add to the file it belongs in and let this section keep pointing.
 
-Code layout (stable): entrypoint in `cmd/web` (`main.go`, `app.go`, `view/` templ templates), SQLite access in `internal/db` (sqlc output plus `config.go`; view models and formatters in `cmd/web/view/*.go`), Goose migrations + sqlc queries under `sql/`. Mirrors go-tiimit.
+Code layout and the rules for where new code goes: `ARCHITECTURE.md` at the repository root. Read it before adding or moving code, and update it before a branch merges to `main` when the change altered a layer, a rule, a package's job or a recorded decision (step 7 of `spec/constitution.md`). Do not restate it here. `go doc ./internal/packing` (and the other packages) lists what exists.
 
 Commands (`make`, all wrap codegen via the `generate` target: sqlc, templ and the standalone Tailwind CLI):
 - `make test`: run `go test ./...` (BDD scenarios live in `cmd/web/*_test.go`)

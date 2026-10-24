@@ -1,5 +1,7 @@
 package view
 
+import "github.com/Zigelzi/roundtrip/internal/packing"
+
 // PackPage is the screen used while standing at the bag. It reuses the trip
 // page's <section data-member="Name"> contract, but carries no add form and
 // no remove button: packing must not be one mis-tap away from deleting an
@@ -23,7 +25,10 @@ templ PackPage(page PackPageData) {
 		if page.TripTotal == 0 {
 			<div class={ sectionClass + " mt-2 px-4 pt-4 pb-2" }>
 				<p class="text-muted">Nothing to pack yet.</p>
-				<a href={ templ.SafeURL(TripURL(page.Trip.ID)) } class={ quietButtonClass + " -ml-3 gap-1" }>
+				<a
+					href={ templ.SafeURL(TripURL(page.Trip.ID)) }
+					class={ quietButtonClass + " -ml-3 gap-1" }
+				>
 					Add items to the trip
 					@iconForward()
 				</a>
@@ -120,7 +125,13 @@ templ FilterNav(page PackPageData, oob bool) {
 	<nav id="pack-filter" { oobAttrs(oob)... } class="-mx-4 grid grid-cols-3 gap-2 bg-surface px-4 py-2">
 		@filterLink(PackURL(page.Trip.ID), "Everyone", page.Filter == 0, page.TripPacked, page.TripTotal)
 		for _, m := range page.FilterOrder() {
-			@filterLink(packMemberURL(page.Trip.ID, m.ID), m.Name, page.Filter == m.ID, len(m.Packed), m.Total())
+			@filterLink(
+				packMemberURL(page.Trip.ID, m.ID),
+				m.Name,
+				page.Filter == m.ID,
+				len(m.Packed),
+				m.Total(),
+			)
 		}
 	</nav>
 }
@@ -134,7 +145,11 @@ templ FilterNav(page PackPageData, oob bool) {
 // would read as dimmer but take the text below a readable contrast.
 templ filterLink(url, label string, active bool, packed, total int) {
 	if active {
-		<a href={ templ.SafeURL(url) } aria-current="page" class={ filterPillClass + " border-primary bg-primary text-white" }>
+		<a
+			href={ templ.SafeURL(url) }
+			aria-current="page"
+			class={ filterPillClass + " border-primary bg-primary text-white" }
+		>
 			<span class="max-w-full truncate">{ label }</span>
 			@pillCount(packed, total, "font-medium text-primary-pale")
 		</a>
@@ -160,17 +175,19 @@ templ pillCount(packed, total int, class string) {
 		if isDone(packed, total) {
 			@iconTick("size-3.5 stroke-3")
 		}
-		{ FormatCount(packed) }/{ FormatCount(total) }</span>
+		{ FormatCount(packed) }/{ FormatCount(total) }
+	</span>
 	<span class="sr-only">{ FormatProgress(packed, total) }</span>
 }
 
 // filterPillClass fills its grid cell and stacks the name over the count,
 // centred, so every pill lines up the same width whatever the label's length.
-const filterPillClass = "flex min-h-14 min-w-0 flex-col items-center justify-center rounded-control border px-2 text-center text-[15px] leading-5 font-semibold"
+const filterPillClass = "flex min-h-14 min-w-0 flex-col items-center justify-center " +
+	"rounded-control border px-2 text-center text-[15px] leading-5 font-semibold"
 
-// packMemberSection is one member's heading, their packed part right under
-// it, and then their things still to pack (11/S1). The packed part comes
-// first so "is it in the bag?" is answered without scrolling past the list.
+	// packMemberSection is one member's heading, their packed part right under
+	// it, and then their things still to pack (11/S1). The packed part comes
+	// first so "is it in the bag?" is answered without scrolling past the list.
 templ packMemberSection(page PackPageData, m PackMember) {
 	<section data-member={ m.Name } class={ sectionClass }>
 		@PackMemberHead(m, false)
@@ -190,7 +207,9 @@ templ PackMemberHead(m PackMember, oob bool) {
 		<h2 class="flex items-baseline justify-between gap-3 text-lg font-bold">
 			{ m.Name }
 			if m.HasItems() {
-				<span class="text-sm font-normal text-muted tabular-nums">{ FormatProgress(len(m.Packed), m.Total()) }</span>
+				<span
+					class="text-sm font-normal text-muted tabular-nums"
+				>{ FormatProgress(len(m.Packed), m.Total()) }</span>
 			}
 		</h2>
 		if m.HasItems() {
@@ -232,10 +251,15 @@ templ PackMemberList(page PackPageData, m PackMember) {
 // after the quantity, that takes it back to planned. The back button is a
 // form of its own beside the row's tap, because a button cannot hold a
 // button.
-templ toPackRow(page PackPageData, m PackMember, it Item) {
-	if it.Prepared {
+templ toPackRow(page PackPageData, m PackMember, it packing.Item) {
+	if it.IsPrepared() {
 		<li class="flex items-stretch bg-prepared-soft">
-			@tapRow(packItemURL(page.Trip.ID, m.ID, it.ID, page.Filter), m, "Pack "+it.Name, toPackRowClass) {
+			@tapRow(
+				packItemURL(page.Trip.ID, m.ID, it.ID, page.Filter),
+				m,
+				"Pack "+it.Name,
+				toPackRowClass,
+			) {
 				<span class="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-prepared">
 					<span class="size-3 rounded-full bg-prepared"></span>
 				</span>
@@ -253,7 +277,12 @@ templ toPackRow(page PackPageData, m PackMember, it Item) {
 		</li>
 	} else {
 		<li class="flex">
-			@tapRow(prepareItemURL(page.Trip.ID, m.ID, it.ID, page.Filter), m, "Prepare "+it.Name, toPackRowClass) {
+			@tapRow(
+				prepareItemURL(page.Trip.ID, m.ID, it.ID, page.Filter),
+				m,
+				"Prepare "+it.Name,
+				toPackRowClass,
+			) {
 				<span class="size-7 shrink-0 rounded-box border-2 border-faint"></span>
 				<span class="min-w-0 grow">{ it.Name }</span>
 				@packQuantity(it.Quantity, "font-bold")
@@ -306,8 +335,13 @@ templ PackedSummary(page PackPageData, m PackMember, oob bool) {
 		@packedMark()
 		<span class="min-w-0 grow">
 			<span class="block font-semibold text-packed">Packed ({ FormatCount(len(m.Packed)) })</span>
-			<span data-bag-preview class="line-clamp-2 text-sm break-words leading-5 text-muted group-open:hidden">{ bagPreview(m) }</span>
-			<span class="hidden text-sm leading-5 text-muted group-open:block">Tap an item to take it out</span>
+			<span
+				data-bag-preview
+				class="line-clamp-2 text-sm break-words leading-5 text-muted group-open:hidden"
+			>{ bagPreview(m) }</span>
+			<span
+				class="hidden text-sm leading-5 text-muted group-open:block"
+			>Tap an item to take it out</span>
 		</span>
 		<span class="flex h-6 w-12 shrink-0 items-center justify-center text-muted transition-transform group-open:rotate-180">
 			@iconDown()
@@ -333,7 +367,12 @@ templ PackedList(page PackPageData, m PackMember, oob bool) {
 		<ul class="divide-y divide-line border-t border-line bg-packed-soft">
 			for _, it := range m.Packed {
 				<li class="flex">
-					@tapRow(unpackItemURL(page.Trip.ID, m.ID, it.ID, page.Filter), m, "Unpack "+it.Name, packedRowClass) {
+					@tapRow(
+						unpackItemURL(page.Trip.ID, m.ID, it.ID, page.Filter),
+						m,
+						"Unpack "+it.Name,
+						packedRowClass,
+					) {
 						@packedMark()
 						<span class="min-w-0 grow text-muted line-through">{ it.Name }</span>
 						@packQuantity(it.Quantity, "font-semibold text-muted")
@@ -367,11 +406,13 @@ templ PackChanged(page PackPageData, m PackMember, wholePart bool) {
 // toPackRowClass and packedRowClass are a row's tap: its whole width up to
 // any back button, so packing works one-handed with a bag in the other.
 // A row still to pack is 64px high, a packed one 52px.
-const toPackRowClass = "flex min-h-16 w-full min-w-0 items-center gap-3 px-4 py-2 text-left active:bg-primary-soft"
-const packedRowClass = "flex min-h-13 w-full min-w-0 items-center gap-3 px-4 py-1.5 text-left active:bg-primary-soft"
+const toPackRowClass = "flex min-h-16 w-full min-w-0 items-center gap-3 px-4 py-2 text-left " +
+	"active:bg-primary-soft"
+const packedRowClass = "flex min-h-13 w-full min-w-0 items-center gap-3 px-4 py-1.5 text-left " +
+	"active:bg-primary-soft"
 
-// tapRow makes a row's tap a full-width submit button. The form grows to
-// fill the row, leaving room only for a back button after it.
+	// tapRow makes a row's tap a full-width submit button. The form grows to
+	// fill the row, leaving room only for a back button after it.
 templ tapRow(action string, m PackMember, label, class string) {
 	@tapForm(action, m, "flex min-w-0 grow") {
 		<button type="submit" aria-label={ label } class={ class }>

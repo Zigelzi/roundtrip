@@ -12,6 +12,7 @@ import (
 
 	"github.com/Zigelzi/roundtrip/cmd/web/view"
 	"github.com/Zigelzi/roundtrip/internal/db"
+	"github.com/Zigelzi/roundtrip/internal/packing"
 )
 
 // dateLayout is how dates travel in forms and the database (view.DateLayout).
@@ -137,7 +138,7 @@ func (app *application) createTripWithBasics(ctx context.Context, params db.Crea
 			TripID:         id,
 			FamilyMemberID: b.FamilyMemberID,
 			Name:           b.Name,
-			NameKey:        itemKey(b.Name),
+			NameKey:        packing.ItemKey(b.Name),
 			Quantity:       b.PerDay*params.DurationDays + b.Fixed,
 		})
 		if err != nil {

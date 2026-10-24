@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/Zigelzi/roundtrip/cmd/web/view"
+	"github.com/Zigelzi/roundtrip/internal/packing"
 )
 
 const defaultQuantity = "1"
@@ -38,14 +39,7 @@ func (app *application) handleTrip(w http.ResponseWriter, r *http.Request) {
 // the row to show in edit mode; it is dropped if the item is not on this
 // trip, and its fields start at the item's own values unless edit was submitted.
 func (app *application) tripPage(ctx context.Context, tripID int64, edit view.ItemEdit) (view.TripPageData, error) {
-	row, err := app.queries.GetTrip(ctx, tripID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return view.TripPageData{}, errTripNotFound
-	}
-	if err != nil {
-		return view.TripPageData{}, err
-	}
-	trip, err := toViewTrip(row)
+	trip, err := app.loadTrip(ctx, tripID)
 	if err != nil {
 		return view.TripPageData{}, err
 	}
@@ -53,7 +47,7 @@ func (app *application) tripPage(ctx context.Context, tripID int64, edit view.It
 	if err != nil {
 		return view.TripPageData{}, err
 	}
-	items, err := app.queries.ListTripItems(ctx, tripID)
+	items, err := app.packingStore.TripItems(ctx, tripID)
 	if err != nil {
 		return view.TripPageData{}, err
 	}
@@ -63,30 +57,39 @@ func (app *application) tripPage(ctx context.Context, tripID int64, edit view.It
 		return view.TripPageData{}, err
 	}
 
-	page := view.TripPageData{Trip: trip, Suggestions: suggestions}
-	for _, m := range members {
-		section := view.MemberItems{ID: m.ID, Name: m.Name, Form: view.ItemForm{Quantity: defaultQuantity}}
-		for _, it := range items {
-			if it.FamilyMemberID == m.ID {
-				section.Items = append(section.Items, view.Item{ID: it.ID, Name: it.Name, Quantity: it.Quantity})
-				// The packing bar's count, the same items the packing page
-				// counts (12/S2).
-				page.Total++
-				if it.Status == statusPacked {
-					page.Packed++
-				}
-			}
-			if it.ID == edit.ItemID {
-				page.Edit = edit
-				if !edit.Submitted {
-					page.Edit.Name = it.Name
-					page.Edit.Quantity = strconv.FormatInt(it.Quantity, 10)
-				}
+	// The packing bar counts the whole trip, the same way the packing page does
+	// (12/S2): both ask packing.ProgressOf.
+	progress := packing.ProgressOf(items)
+	page := view.TripPageData{Trip: trip, Suggestions: suggestions, Packed: progress.Packed, Total: progress.Total}
+	for _, it := range items {
+		if it.ID == edit.ItemID {
+			page.Edit = edit
+			if !edit.Submitted {
+				page.Edit.Name = it.Name
+				page.Edit.Quantity = strconv.FormatInt(it.Quantity, 10)
 			}
 		}
-		page.Members = append(page.Members, section)
+	}
+	byMember := packing.ByMember(items)
+	for _, m := range members {
+		page.Members = append(page.Members, view.MemberItems{
+			ID: m.ID, Name: m.Name, Items: byMember[m.ID], Form: view.ItemForm{Quantity: defaultQuantity},
+		})
 	}
 	return page, nil
+}
+
+// loadTrip reads a trip as pages show it. errTripNotFound says there is no such
+// trip.
+func (app *application) loadTrip(ctx context.Context, tripID int64) (view.Trip, error) {
+	row, err := app.queries.GetTrip(ctx, tripID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return view.Trip{}, errTripNotFound
+	}
+	if err != nil {
+		return view.Trip{}, err
+	}
+	return toViewTrip(row)
 }
 
 // editParam is the ?edit= item id, or 0 when absent or not a number.

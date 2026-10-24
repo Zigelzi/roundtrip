@@ -2,21 +2,12 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"net/http"
 	"strconv"
 
 	"github.com/Zigelzi/roundtrip/cmd/web/view"
-	"github.com/Zigelzi/roundtrip/internal/db"
-)
-
-// Item lifecycle values stored in item.status (see spec/domain-model.md).
-// Milestone 08 implements these three; needs_buying / bought follow.
-const (
-	statusPlanned  = "planned"
-	statusPrepared = "prepared"
-	statusPacked   = "packed"
+	"github.com/Zigelzi/roundtrip/internal/packing"
 )
 
 func (app *application) handlePackPage(w http.ResponseWriter, r *http.Request) {
@@ -41,25 +32,25 @@ func (app *application) handlePackPage(w http.ResponseWriter, r *http.Request) {
 // step starts from (08 Scope 6).
 
 func (app *application) handlePrepareItem(w http.ResponseWriter, r *http.Request) {
-	app.moveItem(w, r, statusPlanned, statusPrepared)
+	app.moveItem(w, r, packing.Prepare)
 }
 
 func (app *application) handlePackItem(w http.ResponseWriter, r *http.Request) {
-	app.moveItem(w, r, statusPrepared, statusPacked)
+	app.moveItem(w, r, packing.Pack)
 }
 
 func (app *application) handleUnpackItem(w http.ResponseWriter, r *http.Request) {
-	app.moveItem(w, r, statusPacked, statusPrepared)
+	app.moveItem(w, r, packing.Unpack)
 }
 
 func (app *application) handleUnprepareItem(w http.ResponseWriter, r *http.Request) {
-	app.moveItem(w, r, statusPrepared, statusPlanned)
+	app.moveItem(w, r, packing.Unprepare)
 }
 
-// moveItem takes an item one step, from one status to the next. The list to
-// re-render is the item's own member; the path's member is the fallback for
-// when the item has since been removed and there is no row left to ask.
-func (app *application) moveItem(w http.ResponseWriter, r *http.Request, from, to string) {
+// moveItem takes an item one step along its lifecycle. The list to re-render
+// is the item's own member; the path's member is the fallback for when the
+// item has since been removed and there is no row left to ask.
+func (app *application) moveItem(w http.ResponseWriter, r *http.Request, step packing.Step) {
 	tripID, err := tripIDFromPath(r)
 	if err != nil {
 		app.tripNotFound(w, r)
@@ -76,22 +67,7 @@ func (app *application) moveItem(w http.ResponseWriter, r *http.Request, from, t
 		return
 	}
 
-	owner, err := app.queries.MoveItemStatus(r.Context(), db.MoveItemStatusParams{
-		ToStatus: to, ID: itemID, TripID: tripID, FromStatus: from,
-	})
-	if errors.Is(err, sql.ErrNoRows) {
-		// Nothing moved. Either the item is in another state (the other
-		// parent got there first: 08/S8, 08/S9, 08/S10) or it is gone (02/S10).
-		// Either way the reply shows the list as it really is, so ask whose
-		// list that is.
-		owner, err = app.queries.GetItemOwner(r.Context(), db.GetItemOwnerParams{ID: itemID, TripID: tripID})
-		if errors.Is(err, sql.ErrNoRows) {
-			// Removed on the trip page by the other parent, or an id from
-			// another trip. With no row to ask, the path says which list
-			// the parent was looking at.
-			owner, err = memberID, nil
-		}
-	}
+	owner, err := app.packingStore.Move(r.Context(), tripID, itemID, step, memberID)
 	if err != nil {
 		app.serverError(w, "move item status", err)
 		return
@@ -150,14 +126,7 @@ func packMemberIndex(members []view.PackMember, id int64) int {
 // to pack (planned and prepared, in the order they were added) and what is
 // already in the bag (their packed part).
 func (app *application) packPage(ctx context.Context, tripID, filter int64) (view.PackPageData, error) {
-	row, err := app.queries.GetTrip(ctx, tripID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return view.PackPageData{}, errTripNotFound
-	}
-	if err != nil {
-		return view.PackPageData{}, err
-	}
-	trip, err := toViewTrip(row)
+	trip, err := app.loadTrip(ctx, tripID)
 	if err != nil {
 		return view.PackPageData{}, err
 	}
@@ -165,29 +134,22 @@ func (app *application) packPage(ctx context.Context, tripID, filter int64) (vie
 	if err != nil {
 		return view.PackPageData{}, err
 	}
-	items, err := app.queries.ListTripItems(ctx, tripID)
+	items, err := app.packingStore.TripItems(ctx, tripID)
 	if err != nil {
 		return view.PackPageData{}, err
 	}
 
-	page := view.PackPageData{Trip: trip, Filter: filter, FamilyBucketID: familyBucketID}
+	// The whole trip's counts, the same ones the trip page's packing bar shows
+	// (12/S2): both ask packing.ProgressOf.
+	whole := packing.ProgressOf(items)
+	page := view.PackPageData{
+		Trip: trip, Filter: filter, FamilyBucketID: familyBucketID,
+		TripTotal: whole.Total, TripPacked: whole.Packed, TripPrepared: whole.Prepared,
+	}
+	byMember := packing.ByMember(items)
 	for _, m := range members {
-		section := view.PackMember{ID: m.ID, Name: m.Name}
-		for _, it := range items {
-			if it.FamilyMemberID != m.ID {
-				continue
-			}
-			item := view.Item{ID: it.ID, Name: it.Name, Quantity: it.Quantity, Prepared: it.Status == statusPrepared}
-			if it.Status == statusPacked {
-				section.Packed = append(section.Packed, item)
-			} else {
-				section.ToPack = append(section.ToPack, item)
-			}
-		}
-		page.TripTotal += len(section.Packed) + len(section.ToPack)
-		page.TripPacked += len(section.Packed)
-		page.TripPrepared += section.PreparedCount()
-		page.Members = append(page.Members, section)
+		toPack, packed := packing.SplitPacked(byMember[m.ID])
+		page.Members = append(page.Members, view.PackMember{ID: m.ID, Name: m.Name, ToPack: toPack, Packed: packed})
 	}
 	// A filter naming nobody (a stale or hand-edited link) would otherwise
 	// render a page with no sections at all, which reads as an empty trip.

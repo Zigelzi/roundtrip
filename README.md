@@ -71,11 +71,14 @@ Copy `.env.example` to `.env` and fill it in; `make` loads it automatically and 
 ## Layout
 
 ```
-cmd/web/        entrypoint, HTTP handlers, templ templates in view/
-internal/db/    SQLite access: sqlc output, plus config.go (opening the database, migrations)
-sql/            Goose migrations + the hand-written queries sqlc generates from
-spec/           the specs and the workflow described above
+cmd/web/           entrypoint, HTTP handlers, templ templates in view/
+internal/packing/  the rules for the items on a trip (lifecycle, validation)
+internal/db/       SQLite access: sqlc output, plus config.go (opening the database, migrations)
+sql/               Goose migrations + the hand-written queries sqlc generates from
+spec/              the specs and the workflow described above
 ```
+
+[`ARCHITECTURE.md`](ARCHITECTURE.md) explains how these fit together and where new code goes.
 
 Generated Go (`internal/db`, `*_templ.go`) is committed on purpose so it can be read and reviewed; `make generate` refreshes it.
 

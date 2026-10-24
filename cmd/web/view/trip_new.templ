@@ -18,16 +18,33 @@ templ NewTrip(form TripForm, today string) {
 		<form method="post" action="/trips" novalidate class={ sectionClass + " mt-2 space-y-5 p-4" }>
 			<label class="block">
 				<span class={ fieldLabelClass }>Destination</span>
-				<input type="text" name="destination" value={ form.Destination } required class={ inputClass }/>
+				<input
+					type="text"
+					name="destination"
+					value={ form.Destination }
+					required
+					class={ inputClass }
+				/>
 			</label>
 			<label class="block">
 				<span class={ fieldLabelClass }>Departure</span>
-				<input type="date" name="departure_date" value={ form.DepartureDate } min={ today } required class={ inputClass }/>
+				<input
+					type="date"
+					name="departure_date"
+					value={ form.DepartureDate }
+					min={ today }
+					required
+					class={ inputClass }
+				/>
 			</label>
 			<div>
 				<div class="flex items-baseline justify-between gap-3">
 					<label for="nights" class={ fieldLabelClass }>Nights</label>
-					<span id="nights-value" class="font-semibold" aria-hidden="true">{ form.NightsLabel() }</span>
+					<span
+						id="nights-value"
+						class="font-semibold"
+						aria-hidden="true"
+					>{ form.NightsLabel() }</span>
 				</div>
 				<input
 					id="nights"
@@ -53,7 +70,13 @@ templ NewTrip(form TripForm, today string) {
 				<div class="mt-1 grid grid-cols-2 gap-2">
 					for _, p := range form.People {
 						<label class="group">
-							<input type="checkbox" name="members" value={ strconv.FormatInt(p.ID, 10) } checked?={ p.Ticked } class="peer sr-only"/>
+							<input
+								type="checkbox"
+								name="members"
+								value={ strconv.FormatInt(p.ID, 10) }
+								checked?={ p.Ticked }
+								class="peer sr-only"
+							/>
 							<span class={ personToggleClass }>
 								<span class={ tickBoxClass }>
 									@iconTick("size-4 stroke-3")
@@ -65,7 +88,10 @@ templ NewTrip(form TripForm, today string) {
 				</div>
 			</fieldset>
 			@syncNights()
-			<button type="submit" class={ primaryButtonClass + " w-full disabled:opacity-50" }>Create trip</button>
+			<button
+				type="submit"
+				class={ primaryButtonClass + " w-full disabled:opacity-50" }
+			>Create trip</button>
 		</form>
 	}
 }
@@ -77,12 +103,20 @@ templ NewTrip(form TripForm, today string) {
 // name (tickBoxClass) fills when going, so going does not rely on colour
 // alone. The tick is an aria-hidden icon: a screen reader already says
 // "checked" for the box.
-const personToggleClass = "flex min-h-14 w-full items-center gap-3 rounded-control border border-line-strong bg-surface px-3 font-semibold text-muted peer-checked:border-primary peer-checked:bg-primary-soft peer-checked:text-ink peer-checked:ring-1 peer-checked:ring-primary peer-checked:ring-inset peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary"
+const personToggleClass = "flex min-h-14 w-full items-center gap-3 rounded-control border " +
+	"border-line-strong bg-surface px-3 font-semibold text-muted peer-checked:border-primary " +
+	"peer-checked:bg-primary-soft peer-checked:text-ink peer-checked:ring-1 " +
+	"peer-checked:ring-primary peer-checked:ring-inset peer-focus-visible:outline-2 " +
+	"peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary"
 
 // tickBoxClass is the tick box inside a person's toggle: an empty grey
 // square when not going, a filled primary one with a white tick when going.
 // The tick is drawn in the text colour, transparent until ticked.
-const tickBoxClass = "flex size-6 shrink-0 items-center justify-center rounded-box border-2 border-line-strong bg-surface text-transparent group-has-[:checked]:border-primary group-has-[:checked]:bg-primary group-has-[:checked]:text-white"
+const (
+	tickBoxClass = "flex size-6 shrink-0 items-center justify-center rounded-box border-2 " +
+		"border-line-strong bg-surface text-transparent group-has-[:checked]:border-primary " +
+		"group-has-[:checked]:bg-primary group-has-[:checked]:text-white"
+)
 
 // syncNights keeps the nights label and the return date in step with the
 // slider and the departure while the parent moves them (13/S2). The server

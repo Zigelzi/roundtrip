@@ -5,11 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 
 	"github.com/Zigelzi/roundtrip/cmd/web/view"
 	"github.com/Zigelzi/roundtrip/internal/db"
+	"github.com/Zigelzi/roundtrip/internal/packing"
 )
 
 func (app *application) handleAddItem(w http.ResponseWriter, r *http.Request) {
@@ -48,7 +48,9 @@ func (app *application) handleAddItem(w http.ResponseWriter, r *http.Request) {
 		Name:     strings.TrimSpace(r.PostFormValue("name")),
 		Quantity: strings.TrimSpace(r.PostFormValue("quantity")),
 	}
-	quantity, errs := validateItem(form, page.Members[i], 0)
+	quantity, errs := packing.ValidateItem(
+		packing.ItemInput{Name: form.Name, Quantity: form.Quantity},
+		page.Members[i].Name, page.Members[i].Items, 0)
 	if len(errs) > 0 {
 		form.Errors = errs
 		page.Members[i].Form = form
@@ -63,7 +65,7 @@ func (app *application) handleAddItem(w http.ResponseWriter, r *http.Request) {
 		TripID:         tripID,
 		FamilyMemberID: memberID,
 		Name:           form.Name,
-		NameKey:        itemKey(form.Name),
+		NameKey:        packing.ItemKey(form.Name),
 		Quantity:       quantity,
 	})
 	// A unique violation is a double-tapped Add: the first request already
@@ -99,51 +101,6 @@ func (app *application) itemsChanged(w http.ResponseWriter, r *http.Request, tri
 // isHTMX reports whether the request came from htmx rather than a plain form.
 func isHTMX(r *http.Request) bool {
 	return r.Header.Get("HX-Request") == "true"
-}
-
-// itemKey is how item names compare: case-insensitive, Ä/ä included (Go's
-// ToLower is Unicode-aware). Stored as item.name_key.
-func itemKey(name string) string {
-	return strings.ToLower(name)
-}
-
-// validateItem checks a member's add-item or edit-item form. It returns the
-// quantity to store, or one user-facing message per problem. ignoreID is the
-// item being edited, which is not a duplicate of itself (15/S3); adding
-// passes 0.
-func validateItem(form view.ItemForm, member view.MemberItems, ignoreID int64) (int64, []string) {
-	var errs []string
-	if form.Name == "" {
-		errs = append(errs, "Enter an item name.")
-	} else {
-		for _, it := range member.Items {
-			if it.ID != ignoreID && itemKey(it.Name) == itemKey(form.Name) {
-				errs = append(errs, alreadyHasItem(member.Name, it.Name))
-				break
-			}
-		}
-	}
-	quantity, ok := parseQuantity(form.Quantity)
-	if !ok {
-		errs = append(errs, badQuantity)
-	}
-	return quantity, errs
-}
-
-// alreadyHasItem is the message for a name the member already has.
-func alreadyHasItem(member, name string) string {
-	return fmt.Sprintf("%s already has %s.", member, name)
-}
-
-// badQuantity is the one message for any quantity that isn't a whole number
-// of at least 1, shared by adding an item and changing its quantity.
-const badQuantity = "Quantity must be a whole number, at least 1."
-
-// parseQuantity reads a typed quantity; ok is false unless it is a whole
-// number of at least 1.
-func parseQuantity(s string) (quantity int64, ok bool) {
-	quantity, err := strconv.ParseInt(s, 10, 64)
-	return quantity, err == nil && quantity >= 1
 }
 
 // handleSaveItem saves an item's new name and quantity (04/S8, 15). Only
@@ -189,14 +146,16 @@ func (app *application) handleSaveItem(w http.ResponseWriter, r *http.Request) {
 		page.Edit.Name = typedName
 	}
 
-	quantity, errs := validateItem(view.ItemForm{Name: typedName, Quantity: typedQuantity}, page.Members[owner], itemID)
+	quantity, errs := packing.ValidateItem(
+		packing.ItemInput{Name: typedName, Quantity: typedQuantity},
+		page.Members[owner].Name, page.Members[owner].Items, itemID)
 	if len(errs) > 0 {
 		app.refuseItemSave(w, r, page, errs)
 		return
 	}
 	_, err = app.queries.UpdateItem(r.Context(), db.UpdateItemParams{
 		Name:     typedName,
-		NameKey:  itemKey(typedName),
+		NameKey:  packing.ItemKey(typedName),
 		Quantity: quantity,
 		ID:       itemID,
 		TripID:   tripID,
@@ -205,7 +164,7 @@ func (app *application) handleSaveItem(w http.ResponseWriter, r *http.Request) {
 	// ago: refuse it like any duplicate. Unlike adding, it is not a
 	// double tap, since this save did not happen.
 	if db.IsUniqueViolation(err) {
-		app.refuseItemSave(w, r, page, []string{alreadyHasItem(page.Members[owner].Name, typedName)})
+		app.refuseItemSave(w, r, page, []string{packing.AlreadyHasItem(page.Members[owner].Name, typedName)})
 		return
 	}
 	if errors.Is(err, sql.ErrNoRows) {
@@ -227,7 +186,7 @@ func (app *application) refuseItemSave(w http.ResponseWriter, r *http.Request, p
 }
 
 // findItem is the index of the member who owns item id, and the item.
-func findItem(members []view.MemberItems, id int64) (int, view.Item) {
+func findItem(members []view.MemberItems, id int64) (int, packing.Item) {
 	for i, m := range members {
 		for _, it := range m.Items {
 			if it.ID == id {
@@ -235,7 +194,7 @@ func findItem(members []view.MemberItems, id int64) (int, view.Item) {
 			}
 		}
 	}
-	return -1, view.Item{}
+	return -1, packing.Item{}
 }
 
 func (app *application) itemNotFound(w http.ResponseWriter, r *http.Request) {

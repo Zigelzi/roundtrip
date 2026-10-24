@@ -23,13 +23,20 @@ templ Index(upcoming, past []Trip) {
 			</div>
 		</header>
 		if len(upcoming) == 0 && len(past) == 0 {
-			<section class={ sectionClass + " mt-2 flex flex-col items-center gap-2 px-6 py-8 text-center" }>
+			<section
+				class={ sectionClass + " mt-2 flex flex-col items-center gap-2 px-6 py-8 text-center" }
+			>
 				<span class="text-faint">
 					@iconBag()
 				</span>
 				<h2 class="text-lg font-bold">No trips yet</h2>
-				<p class="max-w-70 text-[15px] leading-[22px] text-muted">A new trip starts with everyone's basics already on the list, so check those first.</p>
-				<a href={ templ.SafeURL(BasicsURL) } class={ quietButtonClass + " mt-1" }>Check basics</a>
+				<p
+					class="max-w-70 text-[15px] leading-[22px] text-muted"
+				>A new trip starts with everyone's basics already on the list, so check those first.</p>
+				<a
+					href={ templ.SafeURL(BasicsURL) }
+					class={ quietButtonClass + " mt-1" }
+				>Check basics</a>
 			</section>
 		}
 		if len(upcoming) > 0 || len(past) > 0 {
@@ -44,7 +51,9 @@ templ Index(upcoming, past []Trip) {
 				}
 			</ul>
 		} else if len(past) > 0 {
-			<p class={ sectionClass + " mt-2 px-4 py-4 text-[15px] leading-[22px] text-muted" }>No upcoming trips.</p>
+			<p
+				class={ sectionClass + " mt-2 px-4 py-4 text-[15px] leading-[22px] text-muted" }
+			>No upcoming trips.</p>
 		}
 		if len(past) > 0 {
 			<details class={ sectionClass + " group mt-2" }>
@@ -71,20 +80,26 @@ templ Index(upcoming, past []Trip) {
 // gets a third line: the same bar as the packing page's header, hidden from
 // screen readers, and the words they hear instead (14/S7, 14/Q1, 16/S5 to
 // S8). Planned and empty trips have none, and past trips carry no counts
-// (sortTrips), so they show none either (14/S9, 14/S10). The row is built of divs, since a bar's segments are divs.
+// (sortTrips), so they show none either (14/S9, 14/S10). The row is built of
+// divs, since a bar's segments are divs.
 templ tripRow(trip Trip) {
 	<a href={ templ.SafeURL(TripURL(trip.ID)) } class="flex min-h-19 items-center gap-3 py-3 pr-2 pl-4">
 		<div class="min-w-0 grow">
 			<div class="text-[17px] leading-6 font-semibold">{ trip.Destination }</div>
 			<div class="text-sm text-muted">{ FormatDateRange(trip.Departure, trip.DurationDays) } · { FormatDays(trip.DurationDays) }</div>
 			if trip.Packed+trip.Prepared > 0 {
-				<div aria-hidden="true" class="mt-2 flex h-1 w-full overflow-hidden rounded-full bg-line">
+				<div
+					aria-hidden="true"
+					class="mt-2 flex h-1 w-full overflow-hidden rounded-full bg-line"
+				>
 					@barSegments(trip.Packed, trip.Prepared, trip.Total)
 				</div>
 				if isDone(trip.Packed, trip.Total) {
 					<div class="mt-1 text-sm font-semibold text-packed">All packed</div>
 				} else {
-					<div class="mt-1 text-sm text-muted">{ FormatProgress(trip.Packed, trip.Total) }</div>
+					<div
+						class="mt-1 text-sm text-muted"
+					>{ FormatProgress(trip.Packed, trip.Total) }</div>
 				}
 			}
 		</div>

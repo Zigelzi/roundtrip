@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strconv"
 	"time"
+
+	"github.com/Zigelzi/roundtrip/internal/packing"
 )
 
 // Trip is a trip as pages show it.
@@ -181,17 +183,8 @@ type ItemEdit struct {
 type MemberItems struct {
 	ID    int64
 	Name  string
-	Items []Item
+	Items []packing.Item
 	Form  ItemForm
-}
-
-type Item struct {
-	ID       int64
-	Name     string
-	Quantity int64
-	// Prepared is set on the packing page for an item gathered but not yet
-	// in the bag. The trip page leaves it false: planning does not show it.
-	Prepared bool
 }
 
 // ItemForm holds a member's add-item form values as typed.

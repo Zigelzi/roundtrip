@@ -16,6 +16,7 @@ One fact lives in exactly one file. When two files would state the same thing, o
 | `domain-model.md` | Shared entities (Trip, Item, …). Each entity and how it is stored. |
 | `activity-catalogue.md` | The activities and their default items, plus the design decisions behind them. Feeds milestone 04 and the activity milestones after it. |
 | `mobile-redesign.md` | The plan for the mobile redesign: decisions made on the design canvas, and the build order and scope of milestones 09 to 14. Each milestone's spec owns its own status. |
+| [`../ARCHITECTURE.md`](../ARCHITECTURE.md) | How the code is organised (outside `spec/`, at the repository root): the layers, the rules between them, and where new code goes. Updated before a merge when a layer, rule, package job or decision changed; see step 7 of `constitution.md`. |
 | `allocation-log.md` | Running record of the main-session vs sub-agent experiment, one row per slice. |
 | `milestones/NN-name.md` | One unit of work. See below. |
 | `milestones/_template.md` | The template new milestone specs are copied from. |

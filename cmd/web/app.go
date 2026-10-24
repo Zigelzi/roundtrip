@@ -14,6 +14,7 @@ import (
 
 	"github.com/Zigelzi/roundtrip/cmd/web/view"
 	"github.com/Zigelzi/roundtrip/internal/db"
+	"github.com/Zigelzi/roundtrip/internal/packing"
 )
 
 // familyBucketID is the family_member row that means "the whole family", not
@@ -38,12 +39,16 @@ type application struct {
 	// such as creating a trip with its basics (see createTripWithBasics).
 	database *sql.DB
 	queries  *db.Queries
+	// packingStore holds the item rules that also need the database (see
+	// internal/packing).
+	packingStore *packing.Store
 	// now is the clock; tests replace it to pin "today".
 	now func() time.Time
 }
 
 func newApplication(database *sql.DB) *application {
-	return &application{database: database, queries: db.New(database), now: time.Now}
+	queries := db.New(database)
+	return &application{database: database, queries: queries, packingStore: packing.NewStore(queries), now: time.Now}
 }
 
 // helsinki is the family's time zone; "today" means the date in Finland.
