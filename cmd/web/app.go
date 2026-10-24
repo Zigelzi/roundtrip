@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"log"
 	"net/http"
+	"strconv"
 	"time"
 	_ "time/tzdata" // embed the zone database so Europe/Helsinki loads on a bare Pi
 
@@ -122,6 +123,13 @@ func skipDevReloadForHTMX(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// pathID reads a numeric wildcard from the route, such as {itemID}. The error
+// says it is not a whole number; what to answer then (a 404 page, a redirect)
+// differs per handler, so each one still decides.
+func pathID(r *http.Request, name string) (int64, error) {
+	return strconv.ParseInt(r.PathValue(name), 10, 64)
 }
 
 // render writes a templ component with the given status code.

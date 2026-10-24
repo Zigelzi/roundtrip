@@ -70,7 +70,7 @@ const (
 // A basic that is already gone is not an error (06/R5): the page is shown as it
 // is.
 func (app *application) handleSaveBasic(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	id, err := pathID(r, "id")
 	if err != nil {
 		http.Redirect(w, r, view.BasicsURL, http.StatusSeeOther)
 		return
@@ -191,7 +191,7 @@ func validateBasic(form view.BasicEdit, s siblings) (perDay, fixed int64, errs [
 // 06/S9, 06/S10). A refused add re-renders the page with the message under that
 // member's form.
 func (app *application) handleAddBasic(w http.ResponseWriter, r *http.Request) {
-	memberID, err := strconv.ParseInt(r.PathValue("memberID"), 10, 64)
+	memberID, err := pathID(r, "memberID")
 	if err != nil {
 		app.render(w, r, http.StatusNotFound, view.NotFound("Family member not found"))
 		return
@@ -245,7 +245,7 @@ func (app *application) handleAddBasic(w http.ResponseWriter, r *http.Request) {
 // is already gone (a double tap, or the other parent) leaves the page as it
 // is (06/R5).
 func (app *application) handleRemoveBasic(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	id, err := pathID(r, "id")
 	if err != nil {
 		http.Redirect(w, r, view.BasicsURL, http.StatusSeeOther)
 		return

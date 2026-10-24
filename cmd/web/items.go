@@ -18,7 +18,7 @@ func (app *application) handleAddItem(w http.ResponseWriter, r *http.Request) {
 		app.tripNotFound(w, r)
 		return
 	}
-	memberID, err := strconv.ParseInt(r.PathValue("memberID"), 10, 64)
+	memberID, err := pathID(r, "memberID")
 	if err != nil {
 		app.tripNotFound(w, r)
 		return
@@ -157,7 +157,7 @@ func (app *application) handleSaveItem(w http.ResponseWriter, r *http.Request) {
 		app.tripNotFound(w, r)
 		return
 	}
-	itemID, err := strconv.ParseInt(r.PathValue("itemID"), 10, 64)
+	itemID, err := pathID(r, "itemID")
 	if err != nil {
 		app.itemNotFound(w, r)
 		return
@@ -248,7 +248,7 @@ func (app *application) handleRemoveItem(w http.ResponseWriter, r *http.Request)
 		app.tripNotFound(w, r)
 		return
 	}
-	itemID, err := strconv.ParseInt(r.PathValue("itemID"), 10, 64)
+	itemID, err := pathID(r, "itemID")
 	if err != nil {
 		app.tripNotFound(w, r)
 		return

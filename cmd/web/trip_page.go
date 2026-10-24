@@ -95,8 +95,11 @@ func editParam(r *http.Request) int64 {
 	return id
 }
 
+// tripIDFromPath is the trip id of a /trips/{id} route. It exists to name what
+// the wildcard "id" means there; on the basics routes the same wildcard is a
+// basic item's id.
 func tripIDFromPath(r *http.Request) (int64, error) {
-	return strconv.ParseInt(r.PathValue("id"), 10, 64)
+	return pathID(r, "id")
 }
 
 func (app *application) tripNotFound(w http.ResponseWriter, r *http.Request) {
