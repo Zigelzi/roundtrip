@@ -8,47 +8,8 @@ import (
 	"testing"
 )
 
-// Milestone 01 (spec/milestones/01-packing-list.md), trip scenarios S1–S6.
-
-// S1: Parent with no trips is prompted to create one.
-func TestNoTripsPromptsToCreate(t *testing.T) {
-	app, _ := newTestApp(t)
-
-	body := get(t, app, "/")
-
-	if !strings.Contains(body, "No trips yet") {
-		t.Errorf("front page does not say there are no trips yet")
-	}
-	if !strings.Contains(body, `href="/trips/new"`) {
-		t.Errorf("front page has no link to create a trip")
-	}
-}
-
-// S2: Parent sees their trips, upcoming first.
-func TestTripsListedUpcomingFirst(t *testing.T) {
-	app, database := newTestApp(t)
-	app.now = fixedNow(t, "2026-09-19T09:00:00Z") // 19.9.2026 in Finland
-
-	// Inserted out of order so the list order must come from sorting.
-	insertTrip(t, database, "Far away", "2026-12-01", 5)
-	insertTrip(t, database, "Past trip", "2026-06-10", 2)
-	insertTrip(t, database, "Parainen", "2026-09-20", 3)
-
-	body := get(t, app, "/")
-
-	for _, want := range []string{"Parainen", "20.–22.9.2026", "3 days", "Far away", "1.–5.12.2026", "5 days", "Past trip", "10.–11.6.2026", "2 days"} {
-		if !strings.Contains(body, want) {
-			t.Errorf("front page does not show %q", want)
-		}
-	}
-	nearest, later, past := strings.Index(body, "Parainen"), strings.Index(body, "Far away"), strings.Index(body, "Past trip")
-	if !(nearest < later && later < past) {
-		t.Errorf("order = Parainen@%d, Far away@%d, Past trip@%d; want nearest upcoming, later upcoming, then past", nearest, later, past)
-	}
-	if !strings.Contains(body, `href="/trips/`) {
-		t.Errorf("trips are not linked to their pages")
-	}
-}
+// Milestone 01 (spec/milestones/01-packing-list.md), trip scenarios S3–S6.
+// S1 and S2 are about the trips list and live in list_test.go.
 
 // S3: Create-trip form starts with sensible defaults.
 func TestCreateTripFormDefaults(t *testing.T) {

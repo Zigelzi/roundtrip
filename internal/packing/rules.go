@@ -30,7 +30,7 @@ func ValidateItem(in ItemInput, memberName string, existing []Item, ignoreID int
 	} else {
 		for _, it := range existing {
 			if it.ID != ignoreID && ItemKey(it.Name) == ItemKey(in.Name) {
-				errs = append(errs, AlreadyHasItem(memberName, it.Name))
+				errs = append(errs, AlreadyHas(memberName, it.Name))
 				break
 			}
 		}
@@ -42,10 +42,11 @@ func ValidateItem(in ItemInput, memberName string, existing []Item, ignoreID int
 	return quantity, errs
 }
 
-// AlreadyHasItem is the message for a name the member already has. It is
-// exported because a save can also meet the duplicate in the database, when
-// the other parent added the same name a moment ago.
-func AlreadyHasItem(member, name string) string {
+// AlreadyHas is the message for a name the member already has, as an item on
+// the trip or as a basic: one rule, compared by ItemKey, checked against a
+// different list. It is exported because a save can also meet the duplicate
+// in the database, when the other parent added the same name a moment ago.
+func AlreadyHas(member, name string) string {
 	return fmt.Sprintf("%s already has %s.", member, name)
 }
 

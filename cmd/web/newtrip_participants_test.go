@@ -326,24 +326,23 @@ func TestFormShowsEveryMessageTogether(t *testing.T) {
 	}
 }
 
-// childIDs (app.go) rests on the seed order: people are ids 1 to 4 and the
-// children are the last two. Reseeding or reordering people must fail here,
-// not quietly send the Family basics to the wrong people.
-func TestChildIDsAreTheLastTwoSeededPeople(t *testing.T) {
+// The seeded members carry their roles (milestone 17, Q1): the app finds the
+// children and the Family bucket by role, so a wrong role would quietly send
+// the Family basics with the wrong people, or offer the bucket as a person.
+func TestSeededMembersHaveTheirRoles(t *testing.T) {
 	app, _ := newTestApp(t)
 
-	people, err := app.queries.ListPeople(t.Context())
+	members, err := app.queries.ListFamilyMembers(t.Context())
 	if err != nil {
-		t.Fatalf("ListPeople: %v", err)
+		t.Fatalf("ListFamilyMembers: %v", err)
 	}
-	var ids []int64
-	for _, p := range people {
-		ids = append(ids, p.ID)
+	want := map[int64]string{1: "parent", 2: "parent", 3: "child", 4: "child", familyBucketID: "bucket"}
+	if len(members) != len(want) {
+		t.Fatalf("got %d members, want %d", len(members), len(want))
 	}
-	if want := []int64{1, 2, 3, 4}; !slices.Equal(ids, want) {
-		t.Fatalf("people ids = %v, want %v", ids, want)
-	}
-	if !slices.Equal(childIDs, ids[2:]) {
-		t.Errorf("childIDs = %v, want the last two people %v", childIDs, ids[2:])
+	for _, m := range members {
+		if m.Role != want[m.ID] {
+			t.Errorf("member %d has role %q, want %q", m.ID, m.Role, want[m.ID])
+		}
 	}
 }

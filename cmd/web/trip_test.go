@@ -64,3 +64,28 @@ func TestViewMissingTrip(t *testing.T) {
 		}
 	}
 }
+
+// From milestone 09 (spec/milestones/09-visual-refresh.md): the S-numbers
+// below are that milestone's.
+
+// S5: Tapping anywhere on a row opens it for editing. The row's tap is the
+// button that opens the edit, so the name has to be inside it, and ✕ has to
+// be a button of its own.
+func TestWholeTripRowOpensTheEdit(t *testing.T) {
+	app, database := newTestApp(t)
+	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)
+	insertItem(t, database, tripID, "Parent 1", "Socks", 4)
+
+	body := get(t, app, tripURLFor(tripID))
+
+	open := buttonHTML(t, body, "Edit Socks")
+	for _, want := range []string{">Socks<", "4 pcs"} {
+		if !strings.Contains(open, want) {
+			t.Errorf("the button that opens the edit does not hold %q: %s", want, open)
+		}
+	}
+	if strings.Contains(open, "Remove") {
+		t.Errorf("✕ is inside the button that opens the edit: %s", open)
+	}
+	buttonTag(t, body, "Remove Socks")
+}

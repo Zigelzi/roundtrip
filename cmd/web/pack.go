@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/Zigelzi/roundtrip/cmd/web/view"
+	"github.com/Zigelzi/roundtrip/internal/family"
 	"github.com/Zigelzi/roundtrip/internal/packing"
 )
 
@@ -89,7 +91,7 @@ func (app *application) packingChanged(w http.ResponseWriter, r *http.Request, t
 		app.serverError(w, "load packing page", err)
 		return
 	}
-	i := packMemberIndex(page.Members, memberID)
+	i := slices.IndexFunc(page.Members, func(m view.PackMember) bool { return m.ID == memberID })
 	if i < 0 {
 		// Only reachable by hand-editing the member out of the URL. Nothing
 		// was written, so this is a bad request, not a server fault.
@@ -113,15 +115,6 @@ func wholePartSwap(r *http.Request, packedCount int) bool {
 	return r.PostFormValue("packed_shown") != "1" || packedCount == 0
 }
 
-func packMemberIndex(members []view.PackMember, id int64) int {
-	for i, m := range members {
-		if m.ID == id {
-			return i
-		}
-	}
-	return -1
-}
-
 // packPage loads the trip and splits each member's items into what is still
 // to pack (planned and prepared, in the order they were added) and what is
 // already in the bag (their packed part).
@@ -143,17 +136,20 @@ func (app *application) packPage(ctx context.Context, tripID, filter int64) (vie
 	// (12/S2): both ask packing.ProgressOf.
 	whole := packing.ProgressOf(items)
 	page := view.PackPageData{
-		Trip: trip, Filter: filter, FamilyBucketID: familyBucketID,
+		Trip: trip, Filter: filter,
 		TripTotal: whole.Total, TripPacked: whole.Packed, TripPrepared: whole.Prepared,
 	}
 	byMember := packing.ByMember(items)
 	for _, m := range members {
+		if m.Role == family.Bucket {
+			page.FamilyBucketID = m.ID
+		}
 		toPack, packed := packing.SplitPacked(byMember[m.ID])
 		page.Members = append(page.Members, view.PackMember{ID: m.ID, Name: m.Name, ToPack: toPack, Packed: packed})
 	}
 	// A filter naming nobody (a stale or hand-edited link) would otherwise
 	// render a page with no sections at all, which reads as an empty trip.
-	if page.Filter != 0 && packMemberIndex(page.Members, page.Filter) < 0 {
+	if page.Filter != 0 && !slices.ContainsFunc(page.Members, func(m view.PackMember) bool { return m.ID == page.Filter }) {
 		page.Filter = 0
 	}
 	// Packed and Total count what is on screen: narrowed to one member, they

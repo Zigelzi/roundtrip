@@ -29,7 +29,7 @@ Stack (decided; see `spec/constitution.md` for the per-choice rationale): Go + [
 
 ## What Roundtrip is
 
-A packing app for a single family that travels in Finland. It is a two-player collaboration app (the two parents pack together), intentionally not multi-tenant, with minimal configuration and ideally login via Google account only. See `README.md` and `spec/user-flows.md`.
+A packing app for a family that travels in Finland. It is a two-player collaboration app (the two parents pack together). Today it serves one family; opening it to other families is planned (expected around November to December 2026, not yet a milestone). Minimal configuration and ideally login via Google account only. See `README.md` and `spec/user-flows.md`.
 
 Core user flow: the numbered steps live only in `spec/user-flows.md` (not restated here, since they change; `spec/README.md` has the rule for keeping step references in sync). A distinguishing goal is the post-trip review: mark which packed items were actually useful so the future packing list improves over time, something the user finds too time-consuming with current tools.
 
@@ -53,7 +53,7 @@ The three goals shaping every decision: (1) right-size tasks for a good feedback
 
 ## Scope constraints to respect
 
-- Single family, ~2 active users. Do not design for multi-tenancy or scale unless explicitly asked; treat scaling as a thought experiment and call out the specific point where it would actually matter.
+- One family and ~2 active users today. Other families are planned but not yet a milestone: do not build multi-family features (family ids, sign-up, per-family data) until that milestone exists, but prefer designs that do not block it, such as meaning stored as data rather than as hardcoded ids. Scale beyond a handful of families stays a thought experiment; call out the specific point where it would actually matter.
 - Keep configuration and auth minimal (Google login is the preferred ceiling).
 
 ## Deployment

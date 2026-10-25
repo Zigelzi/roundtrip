@@ -115,9 +115,7 @@ func TestAddDuplicateFamilyItemRejected(t *testing.T) {
 
 // ListPeople must exclude the Family bucket. It is what "each person" means
 // (the "who is going" choices of milestone 07), and the bucket is not a
-// person. sql/queries/family_member.sql names the id as a literal, because
-// sqlc cannot reach the familyBucketID constant, so this test is the only
-// thing keeping the query and the constant in step.
+// person. The query picks it out by its role (sql/queries/family_member.sql).
 func TestListPeopleExcludesTheFamilyBucket(t *testing.T) {
 	_, database := newTestApp(t)
 

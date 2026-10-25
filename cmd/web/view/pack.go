@@ -7,13 +7,14 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/Zigelzi/roundtrip/internal/packing"
+	"github.com/Zigelzi/roundtrip/internal/trips"
 )
 
 // PackPageData is everything the packing page shows. It is a separate view
 // from the trip page on purpose: planning and packing are different
 // activities (see spec/milestones/02-pack-items.md).
 type PackPageData struct {
-	Trip    Trip
+	Trip    trips.Trip
 	Members []PackMember
 	// Packed and Total count what is shown: narrowed to one member, they are
 	// that member's numbers. They drive the "member is packed" note; the
@@ -35,8 +36,8 @@ type PackPageData struct {
 	// Filter is the family member the page is narrowed to, 0 for everyone.
 	Filter int64
 	// FamilyBucketID is the family_member row that means "the whole family"
-	// (cmd/web's familyBucketID constant), passed through so the view layer
-	// can tell the bucket apart from a person without hardcoding its id.
+	// (the member whose role is family.Bucket), passed through so the view
+	// layer can tell the bucket apart from a person without hardcoding its id.
 	FamilyBucketID int64
 }
 

@@ -10,20 +10,28 @@ If this file disagrees with the code, the code is right and this file is the bug
 flowchart TD
     web["cmd/web: routes, handlers, request parsing, redirects"]
     view["cmd/web/view: templ pages, display state, formatters"]
-    packing["internal/packing: item rules and the database calls that belong to them"]
+    packing["internal/packing: item and basics rules, and the database calls that belong to them"]
+    trips["internal/trips: trip rules"]
+    family["internal/family: member roles"]
     db["internal/db: sqlc queries, opening the database"]
     web --> view
     web --> packing
+    web --> trips
     web --> db
     view --> packing
+    view --> trips
     packing --> db
+    trips --> db
+    trips --> family
+    trips --> packing
+    web --> family
 ```
 
-Check it by hand with `go list -f '{{join .Imports "\n"}}' ./internal/packing | grep roundtrip`. There is no test for it on purpose; at this size reading the imports is enough.
+Check it by hand with `go list -f '{{join .Imports "\n"}}' ./internal/packing | grep roundtrip` (and the same for `./internal/trips`). There is no test for it on purpose; at this size reading the imports is enough.
 
 ## Rules
 
-1. Arrows point down only. `packing` never imports `view`, `net/http` or anything in `cmd/web`. `view` never imports `db`. Go forbids import cycles, so the worst breaks fail to compile; the rest is up to us.
+1. Arrows point down only. A domain package (`packing`, `trips`) never imports `view`, `net/http` or anything in `cmd/web`. `view` never imports `db`. Go forbids import cycles, so the worst breaks fail to compile; the rest is up to us.
 2. Split by one question: does this need an `http.Request`, a template or a view type? If not, it is a rule and belongs in a domain package. If so, it is the shell and stays in `cmd/web`.
 3. A rule takes the narrowest input it can use (a name and a list of items, not a whole page struct) and returns plain data.
 4. Plain data that both rules and pages use lives in the domain package and `view` imports it. State only a page cares about (typed form values, which row is being edited, error lists, htmx element ids) lives in `view`.
@@ -35,9 +43,12 @@ Check it by hand with `go list -f '{{join .Imports "\n"}}' ./internal/packing | 
 
 | You are adding | It goes in |
 |---|---|
-| A route, or anything read from the request | `cmd/web`, in the handler for that page |
-| A rule about items: lifecycle, validation, counting | `internal/packing` |
+| A route, or anything read from the request | `cmd/web`, in that page's file (`pack.go` for the packing page) |
+| A rule about items or basics: lifecycle, validation, counting, a basic's quantity on a trip | `internal/packing` |
 | A database call that belongs to an item rule | `internal/packing` |
+| A rule about a trip itself: validation, dates, grouping the trips list, whose basics go on it | `internal/trips` |
+| A database call that belongs to a trip rule, such as creating a trip with its basics | `internal/trips` |
+| A rule about who is in the family (roles) | `internal/family` |
 | A database call a handler makes directly | a sqlc query in `sql/queries`, called from the handler, until its rule has a package |
 | Something only a page cares about | `cmd/web/view` |
 | A table or column | a Goose migration in `sql/schema`, then `make generate` |
@@ -45,8 +56,10 @@ Check it by hand with `go list -f '{{join .Imports "\n"}}' ./internal/packing | 
 ## Conventions
 
 - A handler reads its ids with the one shared helper, loads or changes data, then renders. The handler decides what a bad id means (a 404 page, a redirect); the helper does not.
+- Work that must be all or nothing (a trip and its basics) is one transaction inside the domain package's store, which holds the database handle for that. Handlers never open transactions.
 - A change from htmx gets HTML fragments back; the same change from a plain form posts, then redirects.
 - Tests are HTTP-level: they build the app on a fresh temp SQLite file and drive the router. They state the URLs and element ids they expect instead of importing the view's builders, because the tests are written before the code (the test helpers' header comment explains). Pure rules also have plain table tests beside them.
+- `cmd/web` has one handler file per page (`list.go`, `newtrip.go`, `trip.go`, `pack.go`, `basics.go`), and the HTTP test files share the page's prefix (`pack_toggle_test.go`), or `app_` for what spans pages. `.vscode/settings.json` folds each page's tests under its handler file, and each generated `*_templ.go` under its `.templ`; that only works while the names match. A file's header names the milestone whose scenarios (S1, S2, ...) its comments refer to; tests moved in from another milestone sit under a "From milestone NN" comment.
 - Generated files are never edited by hand. `CLAUDE.md` says how to tell them apart.
 
 ## Decisions and why
@@ -55,12 +68,5 @@ Check it by hand with `go list -f '{{join .Imports "\n"}}' ./internal/packing | 
 - **"Packed" is defined once in Go, and once more in SQL on purpose.** Counting and splitting items both go through the item's own check, so the trip page and the packing page cannot disagree. The trips list counts in SQL instead, because one query for the whole list beats one per trip (14/R6). The two definitions must agree, and a test compares the list with the trip page's packing bar.
 - **`view` imports the domain package for plain data** instead of keeping a second struct mapped by hand. One fewer struct to keep in step, and with one UI no second consumer needs the page shape to differ. Revisit if a second UI (an API, say) appears.
 - **A field holding a package's store is not named after the package**, so a grep for the package name does not also hit the field.
+- **What a family member is lives in the data, not in ids.** The children and the Family bucket used to be ids 3, 4 and 100 in Go, repeated in SQL. They are a `role` column now, because other families are planned and each will have its own bucket and children. The SQL still says `'bucket'` as text, but the schema's CHECK defines the word, so it cannot drift the way a copied number could.
 - **Packages are named for the concept** (`packing`), not the layer (`service`, `models`). A layer name says nothing about what is inside.
-
-## Not moved yet
-
-Transitional: delete this section when it is empty. Each line is a gap left by the layering refactor; close one by moving it and deleting its line.
-
-- Trip rules (validation, which basics go on a trip, creating a trip with its basics, the upcoming/past split) are still in `cmd/web`.
-- Basics validation is in `cmd/web` and has its own copy of the duplicate-name rule.
-- Two database ids (the Family bucket and the two children) are used as meaning in `cmd/web`, and one is repeated as a literal in SQL. A test keeps the two in step.

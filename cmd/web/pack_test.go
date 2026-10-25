@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -121,5 +122,58 @@ func TestPackPageTellsNothingPlannedFromFullyPacked(t *testing.T) {
 	}
 	if section := memberSection(t, body, packed); !strings.Contains(section, "All packed") {
 		t.Errorf("a member whose items are all packed should say so:\n%s", section)
+	}
+}
+
+// From milestone 09 (spec/milestones/09-visual-refresh.md): the S-numbers
+// below are that milestone's.
+
+// S8: The packing page header shows the trip and its progress.
+func TestPackingHeaderShowsTripAndProgress(t *testing.T) {
+	app, database := newTestApp(t)
+	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)
+	parent := memberID(t, database, "Parent 1")
+	socks := insertItem(t, database, tripID, "Parent 1", "Socks", 4)
+	prepareItem(t, database, socks)
+	insertItem(t, database, tripID, "Parent 1", "Hat", 1)
+	insertItem(t, database, tripID, "Parent 2", "Raincoat", 1)
+
+	header := pageHeader(t, get(t, app, packURLFor(tripID)))
+	if !strings.Contains(header, "Parainen</h1>") {
+		t.Errorf("packing header's title is not the trip's name:\n%s", header)
+	}
+	if !strings.Contains(header, "Packing · 0 of 3 packed") {
+		t.Errorf("packing header does not read \"Packing · 0 of 3 packed\":\n%s", header)
+	}
+
+	rec := sendHTMX(t, app, packItemURL(tripID, parent, socks), url.Values{"packed_shown": {"false"}})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("pack: status = %d, want 200", rec.Code)
+	}
+	if progress := packFragment(t, rec.Body.String(), "pack-progress"); !strings.Contains(progress, "Packing · 1 of 3 packed") {
+		t.Errorf("reply to packing does not read \"Packing · 1 of 3 packed\":\n%s", progress)
+	}
+}
+
+// S11: The packing page shows a quantity only when there is more than one.
+// The trip page keeps "1 pc" (trip_test.go).
+func TestPackingPageHidesASingleQuantity(t *testing.T) {
+	app, database := newTestApp(t)
+	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)
+	insertItem(t, database, tripID, "Parent 1", "Underwear", 4)
+	insertItem(t, database, tripID, "Parent 1", "Toothbrush", 1)
+	insertItem(t, database, tripID, "Parent 1", "Hat", 1)
+	packItem(t, database, insertItem(t, database, tripID, "Parent 1", "Swimsuit", 1))
+	prepareItem(t, database, insertItem(t, database, tripID, "Parent 1", "Towel", 1))
+
+	section := memberSection(t, get(t, app, packURLFor(tripID)), "Parent 1")
+
+	if row := packRow(t, section, "Underwear"); !strings.Contains(row, "4 pcs") {
+		t.Errorf("Underwear does not show 4 pcs: %s", row)
+	}
+	for _, name := range []string{"Toothbrush", "Towel", "Swimsuit"} {
+		if row := packRow(t, section, name); strings.Contains(row, "1 pc") {
+			t.Errorf("%s shows \"1 pc\" on the packing page: %s", name, row)
+		}
 	}
 }

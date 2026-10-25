@@ -17,13 +17,19 @@ import (
 
 // Helpers shared by tests across milestones: building the app, sending
 // requests, setting up the database, and cutting pieces out of HTML.
-// Helpers that only one milestone's tests use stay in that milestone's file.
+// Helpers that only one file's tests use stay in that file.
 //
 // Several test files declare their own copies of view helpers (URL and id
 // builders such as prepareItemURL or packedPartID), under the same names as
 // in package view. That is deliberate, not duplication to tidy up: the tests
 // are written before the code (spec/constitution.md), so they state the
 // URLs and ids the page must have instead of importing the code's answer.
+
+// familyBucketID is the seeded Family bucket's id
+// (sql/schema/20260920130000_add_family_bucket.sql). The app finds the bucket
+// by its role (internal/family), never by this number; tests use it as a
+// fact about the seed data, the way they use the seeded people's ids.
+const familyBucketID int64 = 100
 
 // App and requests.
 
@@ -268,4 +274,40 @@ func inputTagLabelled(t *testing.T, body, label string) string {
 func buttonTag(t *testing.T, body, label string) string {
 	t.Helper()
 	return tagWith(t, body, `aria-label="`+label+`"`, "<button")
+}
+
+// pageHeader is the page's <header>, the sticky top bar.
+func pageHeader(t *testing.T, body string) string {
+	t.Helper()
+	start, end := strings.Index(body, "<header"), strings.Index(body, "</header>")
+	if start < 0 || end < start {
+		t.Fatalf("page has no <header>")
+	}
+	return body[start:end]
+}
+
+// buttonHTML is the whole <button> labelled label, from its opening tag to
+// its </button>, so a test can see what it holds.
+func buttonHTML(t *testing.T, body, label string) string {
+	t.Helper()
+	tag := buttonTag(t, body, label)
+	start := strings.Index(body, tag)
+	end := strings.Index(body[start:], "</button>")
+	if end < 0 {
+		t.Fatalf("button %q is not closed", label)
+	}
+	return body[start : start+end]
+}
+
+// linkWithText is the <a> tag of the first link whose text includes text.
+func linkWithText(t *testing.T, body, text string) string {
+	t.Helper()
+	for _, part := range strings.Split(body, "<a ")[1:] {
+		if inner, _, ok := strings.Cut(part, "</a>"); ok && strings.Contains(inner, text) {
+			tag, _, _ := strings.Cut(part, ">")
+			return fmt.Sprintf("<a %s>", tag)
+		}
+	}
+	t.Fatalf("no link with text %q", text)
+	return ""
 }

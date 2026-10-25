@@ -656,3 +656,25 @@ func TestBasicQuantityFieldsLeaveValidationToThePage(t *testing.T) {
 		}
 	}
 }
+
+// From milestone 09 (spec/milestones/09-visual-refresh.md): the S-numbers
+// below are that milestone's.
+
+// S5, the basics page.
+func TestWholeBasicRowOpensTheEdit(t *testing.T) {
+	app, database := newTestApp(t)
+	insertBasic(t, database, memberID(t, database, "Child 1"), "Snorkel", 1, 1)
+
+	body := get(t, app, basicsURL)
+
+	open := buttonHTML(t, body, "Change quantity of Snorkel")
+	for _, want := range []string{">Snorkel<", "1 / day + 1 extra"} {
+		if !strings.Contains(open, want) {
+			t.Errorf("the button that opens the edit does not hold %q: %s", want, open)
+		}
+	}
+	if strings.Contains(open, "Remove") {
+		t.Errorf("✕ is inside the button that opens the edit: %s", open)
+	}
+	buttonTag(t, body, "Remove Snorkel")
+}

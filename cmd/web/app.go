@@ -15,40 +15,28 @@ import (
 	"github.com/Zigelzi/roundtrip/cmd/web/view"
 	"github.com/Zigelzi/roundtrip/internal/db"
 	"github.com/Zigelzi/roundtrip/internal/packing"
+	"github.com/Zigelzi/roundtrip/internal/trips"
 )
-
-// familyBucketID is the family_member row that means "the whole family", not
-// a person. It is seeded out of range (see the migration comment in
-// sql/schema/20260920130000_add_family_bucket.sql) so internal/db/config.go's
-// positional FAMILY_NAMES mapping can never reach it. It lives here rather
-// than beside one page because it spans the schema, both pages and the view
-// layer. sql/queries/item.sql's ListPeople repeats the number as a literal,
-// because sqlc cannot reach a Go constant; TestListPeopleExcludesTheFamilyBucket
-// keeps the two in step.
-const familyBucketID int64 = 100
-
-// childIDs are the two children's family_member ids, in seed order (see
-// sql/schema/20260919130000_add_family_member_and_item.sql). Found by id,
-// never by name, because FAMILY_NAMES renames people at startup. A new trip
-// gets the Family bucket's basics only when both are going.
-var childIDs = []int64{3, 4}
 
 // application holds the dependencies shared across HTTP handlers.
 type application struct {
-	// database is kept beside queries for work that must be all or nothing,
-	// such as creating a trip with its basics (see createTripWithBasics).
-	database *sql.DB
-	queries  *db.Queries
-	// packingStore holds the item rules that also need the database (see
-	// internal/packing).
+	queries *db.Queries
+	// packingStore and tripStore hold the item and trip rules that also need
+	// the database (see internal/packing and internal/trips).
 	packingStore *packing.Store
+	tripStore    *trips.Store
 	// now is the clock; tests replace it to pin "today".
 	now func() time.Time
 }
 
 func newApplication(database *sql.DB) *application {
 	queries := db.New(database)
-	return &application{database: database, queries: queries, packingStore: packing.NewStore(queries), now: time.Now}
+	return &application{
+		queries:      queries,
+		packingStore: packing.NewStore(queries),
+		tripStore:    trips.NewStore(database, queries),
+		now:          time.Now,
+	}
 }
 
 // helsinki is the family's time zone; "today" means the date in Finland.
@@ -100,21 +88,6 @@ func (app *application) routes() http.Handler {
 	mux.HandleFunc("POST "+view.BasicsURL+"/{id}/delete", app.handleRemoveBasic)
 	mux.HandleFunc("POST /members/{memberID}/basics", app.handleAddBasic)
 	return skipDevReloadForHTMX(mux)
-}
-
-// handleIndex renders the front page: the family's trips.
-func (app *application) handleIndex(w http.ResponseWriter, r *http.Request) {
-	rows, err := app.queries.ListTrips(r.Context())
-	if err != nil {
-		app.serverError(w, "list trips", err)
-		return
-	}
-	upcoming, past, err := sortTrips(rows, app.today())
-	if err != nil {
-		app.serverError(w, "sort trips", err)
-		return
-	}
-	app.render(w, r, http.StatusOK, view.Index(upcoming, past))
 }
 
 // skipDevReloadForHTMX marks htmx replies so templ's live-reload proxy

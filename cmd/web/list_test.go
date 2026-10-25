@@ -425,3 +425,91 @@ func TestTakingEverythingBackHidesTheProgress(t *testing.T) {
 		t.Errorf("Levi's row still shows progress with everything back to planned:\n%s", row)
 	}
 }
+
+// From milestone 01 (spec/milestones/01-packing-list.md): the S-numbers
+// below are that milestone's trip scenarios.
+
+// S1: Parent with no trips is prompted to create one.
+func TestNoTripsPromptsToCreate(t *testing.T) {
+	app, _ := newTestApp(t)
+
+	body := get(t, app, "/")
+
+	if !strings.Contains(body, "No trips yet") {
+		t.Errorf("front page does not say there are no trips yet")
+	}
+	if !strings.Contains(body, `href="/trips/new"`) {
+		t.Errorf("front page has no link to create a trip")
+	}
+}
+
+// S2: Parent sees their trips, upcoming first.
+func TestTripsListedUpcomingFirst(t *testing.T) {
+	app, database := newTestApp(t)
+	app.now = fixedNow(t, "2026-09-19T09:00:00Z") // 19.9.2026 in Finland
+
+	// Inserted out of order so the list order must come from sorting.
+	insertTrip(t, database, "Far away", "2026-12-01", 5)
+	insertTrip(t, database, "Past trip", "2026-06-10", 2)
+	insertTrip(t, database, "Parainen", "2026-09-20", 3)
+
+	body := get(t, app, "/")
+
+	for _, want := range []string{"Parainen", "20.–22.9.2026", "3 days", "Far away", "1.–5.12.2026", "5 days", "Past trip", "10.–11.6.2026", "2 days"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("front page does not show %q", want)
+		}
+	}
+	nearest, later, past := strings.Index(body, "Parainen"), strings.Index(body, "Far away"), strings.Index(body, "Past trip")
+	if !(nearest < later && later < past) {
+		t.Errorf("order = Parainen@%d, Far away@%d, Past trip@%d; want nearest upcoming, later upcoming, then past", nearest, later, past)
+	}
+	if !strings.Contains(body, `href="/trips/`) {
+		t.Errorf("trips are not linked to their pages")
+	}
+}
+
+// From milestone 09 (spec/milestones/09-visual-refresh.md): the S-numbers
+// below are that milestone's.
+
+// S2: Basics is beside the title on the trips page.
+func TestTripsPageHasBasicsBesideTheTitle(t *testing.T) {
+	app, _ := newTestApp(t)
+
+	header := pageHeader(t, get(t, app, "/"))
+
+	if !strings.Contains(header, ">Roundtrip</h1>") {
+		t.Errorf("trips page header has no Roundtrip title:\n%s", header)
+	}
+	basics := strings.Index(header, `href="/basics"`)
+	newTrip := strings.Index(header, `href="/trips/new"`)
+	if basics < 0 {
+		t.Errorf("trips page header has no link to the basics:\n%s", header)
+	}
+	if newTrip < 0 {
+		t.Errorf("trips page header has no New trip link:\n%s", header)
+	}
+	if basics >= 0 && newTrip >= 0 && basics > newTrip {
+		t.Errorf("Basics comes after New trip; it belongs beside the title, above New trip")
+	}
+}
+
+// S3: A parent with no trips is pointed to the basics first.
+func TestNoTripsPointsToTheBasics(t *testing.T) {
+	app, _ := newTestApp(t)
+
+	_, main, ok := strings.Cut(get(t, app, "/"), "</header>")
+	if !ok {
+		t.Fatalf("trips page has no <header>")
+	}
+
+	for _, want := range []string{"No trips yet", "basics already on the list"} {
+		if !strings.Contains(main, want) {
+			t.Errorf("empty trips page does not say %q", want)
+		}
+	}
+	link := linkWithText(t, main, "Check basics")
+	if !strings.Contains(link, `href="/basics"`) {
+		t.Errorf("Check basics does not go to the basics page: %s", link)
+	}
+}

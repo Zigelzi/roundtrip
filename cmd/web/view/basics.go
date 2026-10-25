@@ -3,6 +3,8 @@ package view
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/Zigelzi/roundtrip/internal/packing"
 )
 
 // BasicsURL is the page listing every family member's basics.
@@ -12,21 +14,11 @@ const BasicsURL = "/basics"
 type MemberBasics struct {
 	ID     int64
 	Name   string
-	Basics []Basic
+	Basics []packing.Basic
 	// Form is the add form's state: empty normally, or what was typed and
 	// the messages when an add was refused (only Name, PerDay, Fixed and
 	// Errors are used).
 	Form BasicEdit
-}
-
-// Basic is one of the items every new trip starts with. Its quantity on a
-// trip is PerDay x trip days + Fixed; a basic with nothing a day is a
-// fixed-quantity basic (06/Q8).
-type Basic struct {
-	ID     int64
-	Name   string
-	PerDay int64
-	Fixed  int64
 }
 
 // FormatBasicQuantity shows a basic's quantity as two kinds: a fixed basic
@@ -42,13 +34,6 @@ func FormatBasicQuantity(perDay, fixed int64) string {
 		return fmt.Sprintf("%d / day + %d extra", perDay, fixed)
 	}
 }
-
-// MaxBasicQuantity is the most either quantity field takes (06/R7). No family
-// packs more than 20 of one thing a day or as a fixed number, and a cap keeps
-// a typo from breaking trip creation (per day x days + fixed must not
-// overflow). Loosen it if a real case turns up. Only the handler checks it:
-// the fields have no browser min or max, so the page shows the message.
-const MaxBasicQuantity = 20
 
 // BasicEdit is the basics page's edit mode (?edit=BASIC_ID): the one basic
 // being changed. While ID is set, every other row's

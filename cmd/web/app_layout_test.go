@@ -39,3 +39,35 @@ func TestTailwindStylesheetServed(t *testing.T) {
 		}
 	}
 }
+
+// From milestone 09 (spec/milestones/09-visual-refresh.md): the S-numbers
+// below are that milestone's.
+
+// S4: Every inner page has a back button at the top.
+func TestInnerPagesHaveABackButton(t *testing.T) {
+	app, database := newTestApp(t)
+	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)
+	insertItem(t, database, tripID, "Parent 1", "Socks", 4)
+
+	pages := []struct {
+		name, path, label, href string
+		sticky                  bool
+	}{
+		{"trip page", tripURLFor(tripID), "Back to trips", "/", true},
+		{"packing page", packURLFor(tripID), "Back to trip", tripURLFor(tripID), true},
+		{"basics page", basicsURL, "Back to trips", "/", true},
+		{"new trip page", "/trips/new", "Back to trips", "/", false},
+	}
+	for _, p := range pages {
+		t.Run(p.name, func(t *testing.T) {
+			body := get(t, app, p.path)
+			if p.sticky {
+				body = pageHeader(t, body)
+			}
+			link := tagWith(t, body, `aria-label="`+p.label+`"`, "<a")
+			if !strings.Contains(link, `href="`+p.href+`"`) {
+				t.Errorf("%s does not go to %s: %s", p.label, p.href, link)
+			}
+		})
+	}
+}

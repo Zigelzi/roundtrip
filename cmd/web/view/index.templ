@@ -1,5 +1,7 @@
 package view
 
+import "github.com/Zigelzi/roundtrip/internal/trips"
+
 // Index is the front page: the family's trips, upcoming first, then the past
 // trips in a group of their own, closed by default since they are rarely
 // what the app is opened for, and opened with a tap (14/S1, 14/S6, 14/R9).
@@ -8,7 +10,7 @@ package view
 // 14/Q3). Its top bar bleeds through the page's padding to the screen
 // edges, like the sections below it. Basics sits beside the title (09/R8),
 // so New trip is the one solid button.
-templ Index(upcoming, past []Trip) {
+templ Index(upcoming, past []trips.Trip) {
 	@Layout("Trips") {
 		<header class={ barClass }>
 			<div class="flex min-h-16 items-center gap-1 px-4 py-2">
@@ -80,9 +82,9 @@ templ Index(upcoming, past []Trip) {
 // gets a third line: the same bar as the packing page's header, hidden from
 // screen readers, and the words they hear instead (14/S7, 14/Q1, 16/S5 to
 // S8). Planned and empty trips have none, and past trips carry no counts
-// (sortTrips), so they show none either (14/S9, 14/S10). The row is built of
+// (trips.Split), so they show none either (14/S9, 14/S10). The row is built of
 // divs, since a bar's segments are divs.
-templ tripRow(trip Trip) {
+templ tripRow(trip trips.Trip) {
 	<a href={ templ.SafeURL(TripURL(trip.ID)) } class="flex min-h-19 items-center gap-3 py-3 pr-2 pl-4">
 		<div class="min-w-0 grow">
 			<div class="text-[17px] leading-6 font-semibold">{ trip.Destination }</div>

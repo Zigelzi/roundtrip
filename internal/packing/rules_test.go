@@ -7,8 +7,8 @@ import (
 	"github.com/Zigelzi/roundtrip/internal/packing"
 )
 
-// The rules here are also covered through HTTP in cmd/web (items_test.go,
-// item_name_test.go). These table tests pin the rule itself, with no server or
+// The rules here are also covered through HTTP in cmd/web (trip_items_test.go,
+// trip_item_name_test.go). These table tests pin the rule itself, with no server or
 // database, so a failure points straight at the rule. The expected messages are
 // written out in full on purpose, as the HTTP tests do.
 

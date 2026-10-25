@@ -11,7 +11,7 @@ import (
 
 const listFamilyMembers = `-- name: ListFamilyMembers :many
 
-SELECT id, name
+SELECT id, name, role
 FROM family_member
 ORDER BY id
 `
@@ -27,7 +27,7 @@ func (q *Queries) ListFamilyMembers(ctx context.Context) ([]FamilyMember, error)
 	var items []FamilyMember
 	for rows.Next() {
 		var i FamilyMember
-		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+		if err := rows.Scan(&i.ID, &i.Name, &i.Role); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -42,16 +42,16 @@ func (q *Queries) ListFamilyMembers(ctx context.Context) ([]FamilyMember, error)
 }
 
 const listPeople = `-- name: ListPeople :many
-SELECT id, name
+SELECT id, name, role
 FROM family_member
-WHERE id != 100
+WHERE role != 'bucket'
 ORDER BY id
 `
 
-// The four people, excluding the Family bucket (id 100, cmd/web's
-// familyBucketID). For anything that means "each person": the "who is going"
-// choices on a new trip (milestone 07) and the names FAMILY_NAMES renames.
-// The bucket is not a person, so it must never be offered as one.
+// The people, excluding the Family bucket. For anything that means "each
+// person": the "who is going" choices on a new trip (milestone 07) and the
+// names FAMILY_NAMES renames. The bucket is not a person, so it must never be
+// offered as one. 'bucket' is internal/family's Bucket.
 func (q *Queries) ListPeople(ctx context.Context) ([]FamilyMember, error) {
 	rows, err := q.db.QueryContext(ctx, listPeople)
 	if err != nil {
@@ -61,7 +61,7 @@ func (q *Queries) ListPeople(ctx context.Context) ([]FamilyMember, error) {
 	var items []FamilyMember
 	for rows.Next() {
 		var i FamilyMember
-		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+		if err := rows.Scan(&i.ID, &i.Name, &i.Role); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

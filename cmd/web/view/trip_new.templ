@@ -1,6 +1,10 @@
 package view
 
-import "strconv"
+import (
+	"strconv"
+
+	"github.com/Zigelzi/roundtrip/internal/trips"
+)
 
 // NewTrip is the create-trip form. today (YYYY-MM-DD) greys out past dates in
 // the phone's date picker; the server still enforces the rule. The form is
@@ -51,7 +55,7 @@ templ NewTrip(form TripForm, today string) {
 					type="range"
 					name="nights"
 					min="1"
-					max={ strconv.Itoa(MaxTripNights) }
+					max={ strconv.Itoa(trips.MaxNights) }
 					step="1"
 					value={ strconv.Itoa(form.SliderNights()) }
 					aria-valuetext={ form.NightsLabel() }

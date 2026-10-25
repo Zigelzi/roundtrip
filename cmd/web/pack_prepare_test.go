@@ -14,7 +14,7 @@ import (
 // answers with the owner's list, packed part and progress as they really
 // are, so a parent whose page is out of date never moves an item backwards
 // or two steps at once. S4, S5 and S7 are the rewritten 02/S2, 02/S3 and
-// 03/S3 tests in pack_toggle_test.go and family_pack_test.go.
+// 03/S3 tests in pack_toggle_test.go and pack_family_test.go.
 
 // S3: Parent prepares an item.
 func TestPrepareItemInPlace(t *testing.T) {

@@ -2,18 +2,18 @@
 -- made sqlc slice the following queries at the wrong offsets.
 
 -- name: ListFamilyMembers :many
-SELECT id, name
+SELECT id, name, role
 FROM family_member
 ORDER BY id;
 
 -- name: ListPeople :many
--- The four people, excluding the Family bucket (id 100, cmd/web's
--- familyBucketID). For anything that means "each person": the "who is going"
--- choices on a new trip (milestone 07) and the names FAMILY_NAMES renames.
--- The bucket is not a person, so it must never be offered as one.
-SELECT id, name
+-- The people, excluding the Family bucket. For anything that means "each
+-- person": the "who is going" choices on a new trip (milestone 07) and the
+-- names FAMILY_NAMES renames. The bucket is not a person, so it must never be
+-- offered as one. 'bucket' is internal/family's Bucket.
+SELECT id, name, role
 FROM family_member
-WHERE id != 100
+WHERE role != 'bucket'
 ORDER BY id;
 
 -- name: UpdateFamilyMemberName :execrows

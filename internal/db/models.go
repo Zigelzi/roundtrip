@@ -22,6 +22,7 @@ type BasicItem struct {
 type FamilyMember struct {
 	ID   int64
 	Name string
+	Role string
 }
 
 type Item struct {

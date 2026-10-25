@@ -12,7 +12,7 @@ import (
 // button at the end of its row. Like every other step it only moves an item
 // from the state it starts from (Scope 6): take back only a prepared item.
 // Taking back a planned item is a row in the wrong-state table in
-// prepare_test.go.
+// pack_prepare_test.go.
 
 // S6: Parent takes a prepared item back to planned.
 func TestUnprepareItemInPlace(t *testing.T) {

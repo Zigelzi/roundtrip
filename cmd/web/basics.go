@@ -4,9 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"net/http"
-	"strconv"
+	"slices"
 	"strings"
 
 	"github.com/Zigelzi/roundtrip/cmd/web/view"
@@ -15,8 +14,8 @@ import (
 )
 
 // handleBasics renders every family member's basics (milestone 06), in the
-// order a new trip gets them: members by id, so the Family bucket (100)
-// comes last, and each member's basics by position. ?edit=ID opens one row
+// order a new trip gets them: members by id (the seeded Family bucket has the
+// highest, so it comes last), and each member's basics by position. ?edit=ID opens one row
 // for editing.
 func (app *application) handleBasics(w http.ResponseWriter, r *http.Request) {
 	sections, edit, err := app.basicsPage(r.Context(), view.BasicEdit{ID: editParam(r)})
@@ -47,7 +46,7 @@ func (app *application) basicsPage(ctx context.Context, edit view.BasicEdit) ([]
 			if b.FamilyMemberID != m.ID {
 				continue
 			}
-			sections[i].Basics = append(sections[i].Basics, view.Basic{ID: b.ID, Name: b.Name, PerDay: b.PerDay, Fixed: b.Fixed})
+			sections[i].Basics = append(sections[i].Basics, packing.Basic{ID: b.ID, Name: b.Name, PerDay: b.PerDay, Fixed: b.Fixed})
 			if b.ID == edit.ID {
 				found = edit
 				if !found.Submitted {
@@ -58,12 +57,6 @@ func (app *application) basicsPage(ctx context.Context, edit view.BasicEdit) ([]
 	}
 	return sections, found, nil
 }
-
-const (
-	badBasicNumber = "Up to 20 per field."
-	emptyBasic     = "Enter how many a day, how many extra, or both."
-	noBasicName    = "Enter a name for the basic."
-)
 
 // handleSaveBasic saves a basic's name and its daily and extra quantity (06/S2,
 // 06/S3, 06/S8, 06/S11). An empty quantity field counts as 0. A refused value
@@ -93,7 +86,8 @@ func (app *application) handleSaveBasic(w http.ResponseWriter, r *http.Request) 
 		http.Redirect(w, r, view.BasicsURL, http.StatusSeeOther)
 		return
 	}
-	perDay, fixed, errs := validateBasic(form, siblingsOf(sections, id))
+	member := sectionOf(sections, id)
+	perDay, fixed, errs := packing.ValidateBasic(basicInput(form), member.Name, member.Basics, id)
 	if len(errs) > 0 {
 		app.refuseBasic(w, r, sections, form, errs)
 		return
@@ -109,7 +103,7 @@ func (app *application) handleSaveBasic(w http.ResponseWriter, r *http.Request) 
 	// A unique violation is the other parent saving the same name at the same
 	// moment: refuse it like any duplicate.
 	if db.IsUniqueViolation(err) {
-		app.refuseBasic(w, r, sections, form, []string{alreadyHasBasic(siblingsOf(sections, id), form.Name)})
+		app.refuseBasic(w, r, sections, form, []string{packing.AlreadyHas(member.Name, form.Name)})
 		return
 	}
 	if err != nil {
@@ -128,63 +122,20 @@ func (app *application) refuseBasic(w http.ResponseWriter, r *http.Request, sect
 	app.render(w, r, http.StatusUnprocessableEntity, view.BasicsPage(sections, form))
 }
 
-// siblings are the basics of the family member who owns basic id, other than
-// that basic itself, plus the member's name.
-type siblings struct {
-	member string
-	others []view.Basic
-}
-
-func siblingsOf(sections []view.MemberBasics, id int64) siblings {
+// sectionOf is the section of the family member who owns basic id.
+func sectionOf(sections []view.MemberBasics, id int64) view.MemberBasics {
 	for _, m := range sections {
 		for _, b := range m.Basics {
 			if b.ID == id {
-				s := siblings{member: m.Name}
-				for _, o := range m.Basics {
-					if o.ID != id {
-						s.others = append(s.others, o)
-					}
-				}
-				return s
+				return m
 			}
 		}
 	}
-	return siblings{}
+	return view.MemberBasics{}
 }
 
-// alreadyHasBasic is the 06/S10 and 06/S12 message, naming the existing basic as
-// it is spelled on the page.
-func alreadyHasBasic(s siblings, name string) string {
-	for _, o := range s.others {
-		if packing.ItemKey(o.Name) == packing.ItemKey(name) {
-			return fmt.Sprintf("%s already has %s.", s.member, o.Name)
-		}
-	}
-	return fmt.Sprintf("%s already has %s.", s.member, name)
-}
-
-// validateBasic checks the edit form. It returns the quantities to store, or
-// one user-facing message per problem.
-func validateBasic(form view.BasicEdit, s siblings) (perDay, fixed int64, errs []string) {
-	if form.Name == "" {
-		errs = append(errs, noBasicName)
-	} else {
-		for _, o := range s.others {
-			if packing.ItemKey(o.Name) == packing.ItemKey(form.Name) {
-				errs = append(errs, alreadyHasBasic(s, form.Name))
-				break
-			}
-		}
-	}
-	perDay, okDay := parseBasicNumber(form.PerDay)
-	fixed, okFixed := parseBasicNumber(form.Fixed)
-	switch {
-	case !okDay || !okFixed:
-		errs = append(errs, badBasicNumber)
-	case perDay+fixed < 1:
-		errs = append(errs, emptyBasic)
-	}
-	return perDay, fixed, errs
+func basicInput(form view.BasicEdit) packing.BasicInput {
+	return packing.BasicInput{Name: form.Name, PerDay: form.PerDay, Fixed: form.Fixed}
 }
 
 // handleAddBasic adds a basic last in a family member's list (06/S4). It takes
@@ -202,12 +153,7 @@ func (app *application) handleAddBasic(w http.ResponseWriter, r *http.Request) {
 		app.serverError(w, "load basics", err)
 		return
 	}
-	i := -1
-	for n, m := range sections {
-		if m.ID == memberID {
-			i = n
-		}
-	}
+	i := slices.IndexFunc(sections, func(m view.MemberBasics) bool { return m.ID == memberID })
 	if i < 0 {
 		app.render(w, r, http.StatusNotFound, view.NotFound("Family member not found"))
 		return
@@ -219,7 +165,7 @@ func (app *application) handleAddBasic(w http.ResponseWriter, r *http.Request) {
 		PerDay:    strings.TrimSpace(r.PostFormValue("per_day")),
 		Fixed:     strings.TrimSpace(r.PostFormValue("fixed")),
 	}
-	perDay, fixed, errs := validateBasic(form, siblings{member: sections[i].Name, others: sections[i].Basics})
+	perDay, fixed, errs := packing.ValidateBasic(basicInput(form), sections[i].Name, sections[i].Basics, 0)
 	if len(errs) > 0 {
 		form.Errors = errs
 		sections[i].Form = form
@@ -261,14 +207,4 @@ func (app *application) handleRemoveBasic(w http.ResponseWriter, r *http.Request
 		return
 	}
 	http.Redirect(w, r, view.MemberBasicsURL(memberID), http.StatusSeeOther)
-}
-
-// parseBasicNumber reads a typed quantity: empty is 0, otherwise a whole
-// number from 0 to view.MaxBasicQuantity.
-func parseBasicNumber(s string) (n int64, ok bool) {
-	if s == "" {
-		return 0, true
-	}
-	n, err := strconv.ParseInt(s, 10, 64)
-	return n, err == nil && n >= 0 && n <= view.MaxBasicQuantity
 }
