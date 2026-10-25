@@ -103,19 +103,18 @@ func skipDevReloadForHTMX(next http.Handler) http.Handler {
 	})
 }
 
-// pathID reads a numeric wildcard from the route, such as {itemID}. The error
-// says it is not a whole number; what to answer then (a 404 page, a redirect)
-// differs per handler, so each one still decides.
+// pathID reads a numeric route wildcard, such as {itemID}, as an id. It returns
+// an error when the value is not a whole number and leaves the reply (a 404
+// page, a redirect) to the handler.
 func pathID(r *http.Request, name string) (int64, error) {
 	return strconv.ParseInt(r.PathValue(name), 10, 64)
 }
 
 // render writes a templ component with the given status code.
 func (app *application) render(w http.ResponseWriter, r *http.Request, status int, c templ.Component) {
-	// Every page shows live state (items, counts), and browsers reuse a
-	// cached copy of a page on Back unless told not to: the trip page's
-	// packing bar then showed the count from before packing (12, Code
-	// review). no-store makes Back fetch the page again.
+	// Every page shows live state (items, counts). Without no-store, Back shows
+	// the browser's cached copy, with counts from before the parent's last
+	// change.
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	if err := c.Render(r.Context(), w); err != nil {

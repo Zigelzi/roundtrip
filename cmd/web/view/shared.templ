@@ -31,11 +31,11 @@ templ backLink(href, label string) {
 	</a>
 }
 
-// sectionClass is a white panel holding a list. On a phone it bleeds
-// through the page's side padding (-mx-4) to the screen edges and is
-// square; from the sm breakpoint up it sits inside
-// the padding as a rounded card. It has no padding of its own: rows carry
-// their own 16px gutter, so their tap areas and dividers reach the edges.
+// sectionClass is a white panel holding a list. On a phone it bleeds through
+// the page's side padding (-mx-4) to the screen edges and is square; from the
+// sm breakpoint up it sits inside the padding as a rounded card. It has no
+// padding of its own: rows carry their own 16px gutter, so their tap areas and
+// dividers reach the edges.
 const sectionClass = "-mx-4 bg-surface sm:mx-0 sm:rounded-card"
 
 // barClass is a page's title bar: white, a line under it. It is the first
@@ -57,17 +57,14 @@ const topBarClass = "sticky top-0 z-10 " + barClass
 // destination that wrapped would push every jump under the header.
 const anchorClass = "scroll-mt-32"
 
-// jumpLinks are plain #anchor links to each member's section, in page
-// order, so a parent can skip past everyone else's items. One equal-width
-// button per member keeps them on a single line (the header is sticky, so a
-// second line would cost list space on every screen); a long name is cut
-// short with an ellipsis rather than wrapping. They carry no item count
-// (09/Q1): five counts do not fit at phone width, and the header is not
-// swapped when an item is added, so a count here would go stale. They are
-// lightly rounded like the packing filter, but smaller (09/Q4): 44px high,
-// under the usual 48px, to keep the header slim (that passed milestone
-// 05's phone check), with a small chip's 8px radius. The basics page uses
-// them too.
+// jumpLinks are plain #anchor links to each member's section, in page order, so
+// a parent can skip past everyone else's items. One equal-width button per
+// member keeps them on a single line, since a second line in the sticky header
+// would cost list space on every screen; a long name is cut short with an
+// ellipsis. They carry no item count: five counts do not fit at phone width,
+// and the header is not swapped when an item is added, so a count would go
+// stale. They are 44px high, under the usual 48px, to keep the header slim. The
+// basics page uses them too.
 templ jumpLinks(members []MemberLink) {
 	<nav class="grid grid-flow-col auto-cols-fr gap-1.5 px-4 pb-2">
 		for _, m := range members {
@@ -111,8 +108,8 @@ type stepperField struct {
 // stepper draws a stepperField. − and + are type="button", so a tap never
 // submits the form. They count from what is typed, an empty field counting
 // as 0, and neither goes below Low, so a typed -3 and + gives Low, not -2.
-// A basic's fields have no min attribute (the server checks them and
-// explains, 06), so stepDown alone would go below 0.
+// A basic's fields have no min attribute (the server checks them and explains),
+// so stepDown alone would go below 0.
 templ stepper(f stepperField) {
 	<div data-low={ strconv.Itoa(f.Low) } class="inline-flex shrink-0 items-stretch overflow-hidden rounded-control border border-line-strong bg-surface">
 		<button type="button" aria-label={ f.Less } onclick="const i = this.nextElementSibling; i.value = Math.max(+this.parentElement.dataset.low, (parseInt(i.value, 10) || 0) - 1)" class="inline-flex h-12 w-12 items-center justify-center text-ink">

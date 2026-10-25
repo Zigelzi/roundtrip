@@ -2,14 +2,12 @@ package view
 
 import "github.com/Zigelzi/roundtrip/internal/trips"
 
-// Index is the front page: the family's trips, upcoming first, then the past
-// trips in a group of their own, closed by default since they are rarely
-// what the app is opened for, and opened with a tap (14/S1, 14/S6, 14/R9).
-// The upcoming trips sit under an "Upcoming" heading whenever any trip
-// exists, and with none upcoming a short line says so (16/S1 to S4, reversing
-// 14/Q3). Its top bar bleeds through the page's padding to the screen
-// edges, like the sections below it. Basics sits beside the title (09/R8),
-// so New trip is the one solid button.
+// Index is the front page: the family's trips. Upcoming trips come first, under
+// an "Upcoming" heading whenever any trip exists, or a short line when none are
+// upcoming. Past trips sit in a group of their own, closed by default since
+// they are rarely what the app is opened for. The top bar bleeds through the
+// page's padding to the screen edges, like the sections below it. Basics sits
+// beside the title, so New trip is the one solid button.
 templ Index(upcoming, past []trips.Trip) {
 	@Layout("Trips") {
 		<header class={ barClass }>
@@ -77,13 +75,11 @@ templ Index(upcoming, past []trips.Trip) {
 	}
 }
 
-// tripRow is one trip in the list, linking to its page. A trip where
-// packing has started, meaning at least one item prepared or packed,
-// gets a third line: the same bar as the packing page's header, hidden from
-// screen readers, and the words they hear instead (14/S7, 14/Q1, 16/S5 to
-// S8). Planned and empty trips have none, and past trips carry no counts
-// (trips.Split), so they show none either (14/S9, 14/S10). The row is built of
-// divs, since a bar's segments are divs.
+// tripRow is one trip in the list, linking to its page. Once packing has
+// started (at least one item prepared or packed) it gets a third line: the
+// packing page's bar, hidden from screen readers, and the words they hear
+// instead. Planned, empty and past trips show none (past trips carry no counts,
+// see trips.Split). The row is built of divs, since a bar's segments are divs.
 templ tripRow(trip trips.Trip) {
 	<a href={ templ.SafeURL(TripURL(trip.ID)) } class="flex min-h-19 items-center gap-3 py-3 pr-2 pl-4">
 		<div class="min-w-0 grow">

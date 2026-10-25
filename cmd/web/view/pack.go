@@ -10,28 +10,27 @@ import (
 	"github.com/Zigelzi/roundtrip/internal/trips"
 )
 
-// PackPageData is everything the packing page shows. It is a separate view
-// from the trip page on purpose: planning and packing are different
-// activities (see spec/milestones/02-pack-items.md).
+// PackPageData is everything the packing page shows. It is a separate view from
+// the trip page on purpose: planning and packing are different activities.
 type PackPageData struct {
 	Trip    trips.Trip
 	Members []PackMember
 	// Packed and Total count what is shown: narrowed to one member, they are
-	// that member's numbers. They drive the "member is packed" note; the
-	// header line and the trip bar count the whole trip instead (10/Q1).
+	// that member's numbers. They drive the "member is packed" note; the header
+	// line and the trip bar count the whole trip instead.
 	Packed int
 	Total  int
 	// TripTotal counts the whole trip regardless of narrowing, so that
 	// narrowing to a member with nothing planned does not look like an
 	// empty trip.
 	TripTotal int
-	// TripPacked counts how much of the whole trip is packed, regardless of
-	// narrowing. Paired with TripTotal for 03/S8's "34 of 61 packed on the
-	// trip" line, so finishing a narrowed bucket does not read as the whole
-	// trip being done when it is not.
+	// TripPacked counts how much of the whole trip is packed, ignoring
+	// narrowing. With TripTotal it makes the "34 of 61 packed on the trip"
+	// line, so finishing one member's list does not read as the whole trip
+	// being done.
 	TripPacked int
 	// TripPrepared counts the prepared items of the whole trip, for the amber
-	// part of the trip bar (10/S1). Like TripPacked, it ignores narrowing.
+	// part of the trip bar. Like TripPacked, it ignores narrowing.
 	TripPrepared int
 	// Filter is the family member the page is narrowed to, 0 for everyone.
 	Filter int64
@@ -68,10 +67,10 @@ func (p PackPageData) FilteredName() string {
 }
 
 // FilterOrder is the family member order for the filter row: Family sits
-// second, directly after Everyone, even though its section (Members) keeps
-// it last. The filter is navigation and the sections are the work order, so
-// they deliberately do not match: the bucket nobody owns should not be the
-// one a parent has to hunt for (03/S2).
+// second, directly after Everyone, even though its section (Members) keeps it
+// last. The filter is navigation and the sections are the work order, so they
+// deliberately differ: the bucket nobody owns should not be the one a parent
+// has to hunt for.
 func (p PackPageData) FilterOrder() []PackMember {
 	ordered := make([]PackMember, 0, len(p.Members))
 	for _, m := range p.Members {
@@ -97,9 +96,9 @@ type PackMember struct {
 	Packed []packing.Item
 }
 
-// HasItems says whether the member is on the trip at all. A member with
-// nothing planned and a member who is finished both show an empty to-pack
-// list, and they must not read the same (02/S9).
+// HasItems says whether the member is on the trip at all. A member with nothing
+// planned and a member who is finished both show an empty to-pack list, and
+// they must not read the same.
 func (m PackMember) HasItems() bool {
 	return m.Total() > 0
 }
@@ -109,8 +108,8 @@ func (m PackMember) Total() int {
 	return len(m.ToPack) + len(m.Packed)
 }
 
-// PreparedCount is how many of the member's items are prepared, for the
-// amber part of their bar (10/Q2).
+// PreparedCount is how many of the member's items are prepared, for the amber
+// part of their bar.
 func (m PackMember) PreparedCount() int {
 	n := 0
 	for _, it := range m.ToPack {
@@ -174,8 +173,8 @@ func packedSummaryID(memberID int64) string {
 	return fmt.Sprintf("packed-summary-member-%d", memberID)
 }
 
-// packHeadID is one member's heading and bar, swapped on every tap of
-// theirs (10/S5).
+// packHeadID is the id of one member's heading and bar, swapped on every tap of
+// theirs.
 func packHeadID(memberID int64) string {
 	return fmt.Sprintf("pack-head-member-%d", memberID)
 }
@@ -214,9 +213,9 @@ func packedShown(m PackMember) string {
 	return "0"
 }
 
-// bagPreview is the packed part's preview while it is closed: the packed
-// item names in list order, without quantities (11/S5), so the closed part
-// answers "is it in the bag?" at a glance.
+// bagPreview is the packed part's preview while it is closed: the packed item
+// names in list order, without quantities, so the closed part answers "is it in
+// the bag?" at a glance.
 func bagPreview(m PackMember) string {
 	names := make([]string, len(m.Packed))
 	for i, it := range m.Packed {
@@ -227,8 +226,8 @@ func bagPreview(m PackMember) string {
 
 // packMeta is the packing page's line under its title: "Packing · 7 of 12
 // packed", or just "Packing" while the trip has nothing on it. It counts the
-// whole trip, also when the page is narrowed to one member, so it always
-// agrees with the trip bar beside it (10/Q1).
+// whole trip, also when the page is narrowed to one member, so it always agrees
+// with the trip bar beside it.
 func packMeta(p PackPageData) string {
 	if p.TripTotal == 0 {
 		return "Packing"
@@ -236,15 +235,15 @@ func packMeta(p PackPageData) string {
 	return "Packing · " + FormatProgress(p.TripPacked, p.TripTotal)
 }
 
-// isDone says a count is finished: everything packed, and something to pack.
-// An empty 0/0 is not done (10/R5), so it gets no green and no tick.
+// isDone says a count is finished: everything packed, and something to pack. An
+// empty 0/0 is not done, so it gets no green and no tick.
 func isDone(packed, total int) bool {
 	return total > 0 && packed == total
 }
 
-// barWidth is the inline style of one bar segment: n of total as a
-// percentage of the bar. The width is inline because it is data, not a
-// design token, so no Tailwind class could name it (10/S1).
+// barWidth is the inline style of one bar segment: n of total as a percentage
+// of the bar. The width is inline because it is data, not a design token, so no
+// Tailwind class could name it.
 func barWidth(n, total int) templ.SafeCSS {
 	if total == 0 {
 		return templ.SafeCSS("width: 0%")

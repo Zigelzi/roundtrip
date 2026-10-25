@@ -8,8 +8,8 @@ import (
 )
 
 // BasicsPage lists each family member's basics, in the order a new trip gets
-// them. It reuses the trip page's layout (06/Q6): a sticky header with
-// jump links, and one <section data-member="Name"> card per member.
+// them. It reuses the trip page's layout: a sticky header with jump links, and
+// one <section data-member="Name"> card per member.
 templ BasicsPage(members []MemberBasics, edit BasicEdit) {
 	@Layout("Basics") {
 		<header class={ topBarClass } style={ transitionName("trip-header") }>
@@ -64,12 +64,11 @@ func basicsLinks(members []MemberBasics) []MemberLink {
 	return links
 }
 
-// basicRow is a basic and its rule, as the trip page's itemRow: the name
-// and the rule are one button, so a tap anywhere on the row opens it for
-// editing (09/S5), with the dotted underline as the hint. Opening is a
-// plain GET, so the lock can cover every row. ✕ is its own 48px button at
-// the end. While another row is being edited, the whole row fades and both
-// buttons are disabled.
+// basicRow is a basic and its rule, as the trip page's itemRow: the name and
+// the rule are one button, so a tap anywhere on the row opens it for editing,
+// with the dotted underline as the hint. Opening is a plain GET, so the lock
+// can cover every row. ✕ is its own 48px button at the end. While another row
+// is being edited, the whole row fades and both buttons are disabled.
 templ basicRow(b packing.Basic, locked bool) {
 	<li
 		id={ basicAnchor(b.ID) }
@@ -159,10 +158,9 @@ templ addBasicForm(m MemberBasics) {
 	</form>
 }
 
-// labelledStepper is one of a basic's two numbers, Per day or Extra, with
-// its label over its stepper. Neither goes below 0 (09/R6); like the
-// fields before 09 they have no browser min or max, so the server's checks
-// still explain a bad value (06/R7).
+// labelledStepper is one of a basic's two numbers, Per day or Extra, with its
+// label over its stepper. Neither goes below 0. The fields have no browser min
+// or max, so a bad value gets the server's message rather than a browser popup.
 templ labelledStepper(label string, f stepperField) {
 	<div class="flex flex-col gap-1">
 		<label for={ f.ID } class={ fieldLabelClass }>{ label }</label>
@@ -171,12 +169,11 @@ templ labelledStepper(label string, f stepperField) {
 }
 
 // editBasicRow is the row being edited, in the action colour as on the trip
-// page: its Name field, then Per day and Extra, each with a stepper, and
-// Cancel and Save at the right. The name shows only in its field, not also
-// as a title above it (09/Q3), so the form adds the top room the trip
-// page's title row takes. Saving is a plain post that redirects back to the
-// row; Cancel is a link back to the plain page. The "· edit basic" hint
-// went with the trip page's (09/R5).
+// page: its Name field, then Per day and Extra, each with a stepper, and Cancel
+// and Save at the right. The name shows only in its field, not also as a title
+// above it, so the form adds the top room the trip page's title row takes.
+// Saving is a plain post that redirects back to the row; Cancel is a link back
+// to the plain page.
 templ editBasicRow(b packing.Basic, edit BasicEdit) {
 	<li
 		id={ basicAnchor(b.ID) }

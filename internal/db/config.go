@@ -20,8 +20,7 @@ import (
 // The DSN pragmas are applied to every pooled connection: busy_timeout makes a
 // concurrent writer wait rather than fail with SQLITE_BUSY (Roundtrip is a
 // two-writer app), WAL improves read/write concurrency, and foreign_keys(on)
-// enforces the constraints the real domain model will rely on (SQLite defaults
-// it OFF).
+// enforces the schema's foreign keys (SQLite defaults it OFF).
 func InitDB(dbPath string) (*sql.DB, error) {
 	dsn := fmt.Sprintf("file:%s?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(on)", dbPath)
 	database, err := sql.Open("sqlite", dsn)

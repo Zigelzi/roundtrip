@@ -13,10 +13,10 @@ import (
 	"github.com/Zigelzi/roundtrip/internal/packing"
 )
 
-// handleBasics renders every family member's basics (milestone 06), in the
-// order a new trip gets them: members by id (the seeded Family bucket has the
-// highest, so it comes last), and each member's basics by position. ?edit=ID opens one row
-// for editing.
+// handleBasics renders the basics page, with ?edit=ID opening one row for
+// editing. Members and their basics come in the order a new trip gets them:
+// members by id, so the Family bucket (the highest id) is last, and each
+// member's basics by position.
 func (app *application) handleBasics(w http.ResponseWriter, r *http.Request) {
 	sections, edit, err := app.basicsPage(r.Context(), view.BasicEdit{ID: editParam(r)})
 	if err != nil {
@@ -26,9 +26,10 @@ func (app *application) handleBasics(w http.ResponseWriter, r *http.Request) {
 	app.render(w, r, http.StatusOK, view.BasicsPage(sections, edit))
 }
 
-// basicsPage loads the sections. edit is the row to show in edit mode; it is
-// dropped if the basic no longer exists, and its fields start at the basic's
-// own values unless edit already carries what was submitted.
+// basicsPage builds one section per family member with their basics, and
+// returns the edit row to show. The edit row is cleared if its basic no longer
+// exists, and filled from the stored basic unless it holds a refused
+// submission.
 func (app *application) basicsPage(ctx context.Context, edit view.BasicEdit) ([]view.MemberBasics, view.BasicEdit, error) {
 	members, err := app.queries.ListFamilyMembers(ctx)
 	if err != nil {
@@ -58,11 +59,10 @@ func (app *application) basicsPage(ctx context.Context, edit view.BasicEdit) ([]
 	return sections, found, nil
 }
 
-// handleSaveBasic saves a basic's name and its daily and extra quantity (06/S2,
-// 06/S3, 06/S8, 06/S11). An empty quantity field counts as 0. A refused value
-// re-renders the page with the row still open and the message (06/S7, 06/S9, 06/S12).
-// A basic that is already gone is not an error (06/R5): the page is shown as it
-// is.
+// handleSaveBasic saves a basic's name, daily quantity and extra quantity. An
+// empty quantity field counts as 0. Invalid input re-renders the page with the
+// row still open and the message. A basic that was already removed is not an
+// error: the page is shown as it is.
 func (app *application) handleSaveBasic(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r, "id")
 	if err != nil {
@@ -81,7 +81,7 @@ func (app *application) handleSaveBasic(w http.ResponseWriter, r *http.Request) 
 		app.serverError(w, "load basics", err)
 		return
 	}
-	// The page drops an edit for a basic that is gone (06/R5).
+	// basicsPage drops an edit for a basic that is gone.
 	if form.ID == 0 {
 		http.Redirect(w, r, view.BasicsURL, http.StatusSeeOther)
 		return
@@ -122,7 +122,7 @@ func (app *application) refuseBasic(w http.ResponseWriter, r *http.Request, sect
 	app.render(w, r, http.StatusUnprocessableEntity, view.BasicsPage(sections, form))
 }
 
-// sectionOf is the section of the family member who owns basic id.
+// sectionOf returns the section of the family member who owns basic id.
 func sectionOf(sections []view.MemberBasics, id int64) view.MemberBasics {
 	for _, m := range sections {
 		for _, b := range m.Basics {
@@ -138,10 +138,9 @@ func basicInput(form view.BasicEdit) packing.BasicInput {
 	return packing.BasicInput{Name: form.Name, PerDay: form.PerDay, Fixed: form.Fixed}
 }
 
-// handleAddBasic adds a basic last in a family member's list (06/S4). It takes
-// the same three fields as the edit form (06/R2) and follows the same rules (06/S7,
-// 06/S9, 06/S10). A refused add re-renders the page with the message under that
-// member's form.
+// handleAddBasic adds a basic last in a family member's list. It takes the same
+// three fields as the edit form and checks them by the same rules. Invalid
+// input re-renders the page with the message under that member's form.
 func (app *application) handleAddBasic(w http.ResponseWriter, r *http.Request) {
 	memberID, err := pathID(r, "memberID")
 	if err != nil {
@@ -188,9 +187,9 @@ func (app *application) handleAddBasic(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, view.MemberBasicsURL(memberID), http.StatusSeeOther)
 }
 
-// handleRemoveBasic removes a basic, with no confirmation (06/Q3). A basic that
-// is already gone (a double tap, or the other parent) leaves the page as it
-// is (06/R5).
+// handleRemoveBasic removes a basic without asking for confirmation. A basic
+// that is already gone (a double tap, or the other parent removed it) leaves
+// the page as it is.
 func (app *application) handleRemoveBasic(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r, "id")
 	if err != nil {

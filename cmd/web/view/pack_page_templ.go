@@ -344,15 +344,13 @@ func PackProgress(page PackPageData, oob bool) templ.Component {
 	})
 }
 
-// PackTripBar is the thin bar along the bottom of the header: how much of
-// the whole trip is packed (green) and prepared (amber), the rest grey
-// (10/S1). It counts the whole trip even when the page is narrowed (10/Q1).
-// It is decoration for the eye; the line beside it carries the numbers, so it
-// is hidden from screen readers. It is swapped on every tap, and with htmx
-// settling off app-wide it simply jumps to its new width (10/Out 1). A trip
-// with nothing on it shows no bar, but the element is always there, so a tap
-// whose reply finds the trip emptied (the other parent removed its last item)
-// can clear a bar already on the page.
+// PackTripBar is the thin bar along the bottom of the header: how much of the
+// whole trip is packed (green) and prepared (amber), the rest grey, even when
+// the page is narrowed. It is hidden from screen readers, since the line beside
+// it carries the numbers. It is swapped on every tap and, with htmx settling
+// off app-wide, jumps straight to its new width. A trip with nothing on it
+// shows no bar, but the element is always there, so a reply can clear a bar
+// already on the page when the other parent removed the last item.
 func PackTripBar(page PackPageData, oob bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -413,10 +411,9 @@ func PackTripBar(page PackPageData, oob bool) templ.Component {
 	})
 }
 
-// barSegments is what the trip bar and each person's bar share: packed
-// (green) from the left, then prepared (amber), as shares of total. Both bars
-// show prepared, so a bar means the same thing wherever it is (10/Q2). The
-// rest is the bar's own grey background.
+// barSegments is what the trip bar and each person's bar share: packed (green)
+// from the left, then prepared (amber), as shares of total, so a bar means the
+// same thing wherever it is. The rest is the bar's own grey background.
 func barSegments(packed, prepared, total int) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -445,7 +442,7 @@ func barSegments(packed, prepared, total int) templ.Component {
 		var templ_7745c5c3_Var19 string
 		templ_7745c5c3_Var19, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(barWidth(packed, total))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 95, Col: 80}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 92, Col: 80}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
 		if templ_7745c5c3_Err != nil {
@@ -458,7 +455,7 @@ func barSegments(packed, prepared, total int) templ.Component {
 		var templ_7745c5c3_Var20 string
 		templ_7745c5c3_Var20, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(barWidth(prepared, total))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 96, Col: 86}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 93, Col: 86}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
 		if templ_7745c5c3_Err != nil {
@@ -519,20 +516,15 @@ func doneNote() templ.Component {
 	})
 }
 
-// filterNav narrows the page to one person, or to the whole family. Plain
-// links, so the choice lives in the URL and survives every tap. Six links do
-// not fit on one line at phone width (03/S9), so they sit in a grid of three
-// equal columns, two rows for a family of four plus Everyone and Family,
-// instead of a wrapping flex row: a grid stays tidy however long a
-// FAMILY_NAMES entry is (a long one is cut short), and never needs
-// horizontal scrolling, which would push Family off-screen on first paint
-// (the reason it is ordered second in FilterOrder, not last). It is a white
-// band under the top bar, not part of it, so it scrolls away with the list.
-// Each pill counts what its view holds, packed out of total, so a parent can
-// pick whose things to pack next without opening each one (10/S6). The
-// counts change with every tap, so the row is swapped with each reply
-// (10/S7); it is a handful of links, and the reply keeps the page's
-// narrowing, so the current pill stays marked.
+// filterNav narrows the page to one person or to the whole family, as plain
+// links, so the choice lives in the URL and survives every tap. The six links
+// do not fit on one line at phone width, so they sit in a three-column grid: it
+// stays tidy however long a FAMILY_NAMES entry is, and unlike a scrolling row
+// it never pushes Family off-screen. It is a white band under the top bar, so
+// it scrolls away with the list. Each pill counts packed out of total for its
+// view, so a parent can pick whose things to pack next. The counts change with
+// every tap, so each reply swaps the row, keeping the page's narrowing so the
+// current pill stays marked.
 func FilterNav(page PackPageData, oob bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -590,13 +582,13 @@ func FilterNav(page PackPageData, oob bool) templ.Component {
 	})
 }
 
-// filterLink marks the one being viewed in solid blue, so it is obvious
-// whose things are on screen. aria-current carries that to a screen reader
-// as well. A pill with nothing in it (0/0) is dimmed, so the row also shows
-// who is coming on the trip; it stays a link, and the one being viewed is
-// never dimmed (10/S6). It sinks into the page instead: the canvas grey as
-// its fill, no visible border, muted text (5.4:1). Opacity or a fainter text
-// would read as dimmer but take the text below a readable contrast.
+// filterLink marks the one being viewed in solid blue, so it is obvious whose
+// things are on screen. aria-current carries that to a screen reader as well. A
+// pill with nothing in it (0/0) is dimmed, so the row also shows who is coming
+// on the trip; it stays a link, and the one being viewed is never dimmed. It
+// sinks into the page instead: the canvas grey as its fill, no visible border,
+// muted text (5.4:1). Opacity or a fainter text would read as dimmer but take
+// the text below a readable contrast.
 func filterLink(url, label string, active bool, packed, total int) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -631,7 +623,7 @@ func filterLink(url, label string, active bool, packed, total int) templ.Compone
 			var templ_7745c5c3_Var25 templ.SafeURL
 			templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(url))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 149, Col: 28}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 141, Col: 28}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
 			if templ_7745c5c3_Err != nil {
@@ -657,7 +649,7 @@ func filterLink(url, label string, active bool, packed, total int) templ.Compone
 			var templ_7745c5c3_Var27 string
 			templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 153, Col: 44}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 145, Col: 44}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
 			if templ_7745c5c3_Err != nil {
@@ -688,7 +680,7 @@ func filterLink(url, label string, active bool, packed, total int) templ.Compone
 			var templ_7745c5c3_Var29 templ.SafeURL
 			templ_7745c5c3_Var29, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(url))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 157, Col: 30}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 149, Col: 30}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var29))
 			if templ_7745c5c3_Err != nil {
@@ -714,7 +706,7 @@ func filterLink(url, label string, active bool, packed, total int) templ.Compone
 			var templ_7745c5c3_Var31 string
 			templ_7745c5c3_Var31, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 158, Col: 44}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 150, Col: 44}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var31))
 			if templ_7745c5c3_Err != nil {
@@ -744,11 +736,11 @@ func filterLink(url, label string, active bool, packed, total int) templ.Compone
 	})
 }
 
-// pillCount is a pill's "9/16" under its name. The short form is for the
-// eye; a screen reader hears "9 of 16 packed" instead of "9 slash 16"
-// (10/R4). A finished count (not an empty 0/0, 10/R5) has a tick before it,
-// so done is not told by colour alone. On the active pill the count stays
-// pale on the blue, as the canvas has it, since green on blue would not read.
+// pillCount is a pill's "9/16" under its name. The short form is for the eye; a
+// screen reader hears "9 of 16 packed" instead of "9 slash 16". A finished
+// count (not an empty 0/0) has a tick before it, so done is not told by colour
+// alone. On the active pill the count stays pale on the blue, since green on
+// blue would not read.
 func pillCount(packed, total int, class string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -801,7 +793,7 @@ func pillCount(packed, total int, class string) templ.Component {
 		var templ_7745c5c3_Var35 string
 		templ_7745c5c3_Var35, templ_7745c5c3_Err = templ.JoinStringErrs(FormatCount(packed))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 178, Col: 23}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 170, Col: 23}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var35))
 		if templ_7745c5c3_Err != nil {
@@ -814,7 +806,7 @@ func pillCount(packed, total int, class string) templ.Component {
 		var templ_7745c5c3_Var36 string
 		templ_7745c5c3_Var36, templ_7745c5c3_Err = templ.JoinStringErrs(FormatCount(total))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 178, Col: 46}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 170, Col: 46}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var36))
 		if templ_7745c5c3_Err != nil {
@@ -827,7 +819,7 @@ func pillCount(packed, total int, class string) templ.Component {
 		var templ_7745c5c3_Var37 string
 		templ_7745c5c3_Var37, templ_7745c5c3_Err = templ.JoinStringErrs(FormatProgress(packed, total))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 180, Col: 54}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 172, Col: 54}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var37))
 		if templ_7745c5c3_Err != nil {
@@ -846,9 +838,9 @@ func pillCount(packed, total int, class string) templ.Component {
 const filterPillClass = "flex min-h-14 min-w-0 flex-col items-center justify-center " +
 	"rounded-control border px-2 text-center text-[15px] leading-5 font-semibold"
 
-	// packMemberSection is one member's heading, their packed part right under
-	// it, and then their things still to pack (11/S1). The packed part comes
-	// first so "is it in the bag?" is answered without scrolling past the list.
+	// packMemberSection is one member's heading, their packed part right under it,
+	// and then their things still to pack. The packed part comes first so "is it in
+	// the bag?" is answered without scrolling past the list.
 
 func packMemberSection(page PackPageData, m PackMember) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -883,7 +875,7 @@ func packMemberSection(page PackPageData, m PackMember) templ.Component {
 		var templ_7745c5c3_Var40 string
 		templ_7745c5c3_Var40, templ_7745c5c3_Err = templ.JoinStringErrs(m.Name)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 192, Col: 30}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 184, Col: 30}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var40))
 		if templ_7745c5c3_Err != nil {
@@ -927,11 +919,11 @@ func packMemberSection(page PackPageData, m PackMember) templ.Component {
 }
 
 // PackMemberHead is a member's heading and their bar: the name, how much of
-// their list is packed ("1 of 4 packed", 10/S4), and the same green and amber
-// bar as the trip's, under the heading rather than in it, since tests and
-// screen readers take the <h2> as the heading. A tap swaps it for the member
-// whose item moved, and only theirs (10/S5). A member with nothing planned
-// shows no count and no bar: their list already says "Nothing planned."
+// their list is packed ("1 of 4 packed"), and the same green and amber bar as
+// the trip's, under the heading rather than in it, since tests and screen
+// readers take the <h2> as the heading. A tap swaps it for the member whose
+// item moved, and only theirs. A member with nothing planned shows no count and
+// no bar: their list already says "Nothing planned."
 func PackMemberHead(m PackMember, oob bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -960,7 +952,7 @@ func PackMemberHead(m PackMember, oob bool) templ.Component {
 		var templ_7745c5c3_Var43 string
 		templ_7745c5c3_Var43, templ_7745c5c3_Err = templ.JoinStringErrs(packHeadID(m.ID))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 206, Col: 27}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 198, Col: 27}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var43))
 		if templ_7745c5c3_Err != nil {
@@ -981,7 +973,7 @@ func PackMemberHead(m PackMember, oob bool) templ.Component {
 		var templ_7745c5c3_Var44 string
 		templ_7745c5c3_Var44, templ_7745c5c3_Err = templ.JoinStringErrs(m.Name)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 208, Col: 11}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 200, Col: 11}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var44))
 		if templ_7745c5c3_Err != nil {
@@ -999,7 +991,7 @@ func PackMemberHead(m PackMember, oob bool) templ.Component {
 			var templ_7745c5c3_Var45 string
 			templ_7745c5c3_Var45, templ_7745c5c3_Err = templ.JoinStringErrs(FormatProgress(len(m.Packed), m.Total()))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 212, Col: 47}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 204, Col: 47}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var45))
 			if templ_7745c5c3_Err != nil {
@@ -1036,9 +1028,9 @@ func PackMemberHead(m PackMember, oob bool) templ.Component {
 	})
 }
 
-// PackMemberList is what one member still has to pack, the part a tap
-// swaps. A member with nothing planned and a member who is finished both
-// show no rows, so the wording has to tell them apart (02/S9).
+// PackMemberList is what one member still has to pack, the part a tap swaps. A
+// member with nothing planned and a member who is finished both show no rows,
+// so the wording has to tell them apart.
 func PackMemberList(page PackPageData, m PackMember) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1067,7 +1059,7 @@ func PackMemberList(page PackPageData, m PackMember) templ.Component {
 		var templ_7745c5c3_Var47 string
 		templ_7745c5c3_Var47, templ_7745c5c3_Err = templ.JoinStringErrs(toPackListID(m.ID))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 227, Col: 29}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 219, Col: 29}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var47))
 		if templ_7745c5c3_Err != nil {
@@ -1190,7 +1182,7 @@ func toPackRow(page PackPageData, m PackMember, it packing.Item) templ.Component
 				var templ_7745c5c3_Var51 string
 				templ_7745c5c3_Var51, templ_7745c5c3_Err = templ.JoinStringErrs(it.Name)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 267, Col: 14}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 259, Col: 14}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var51))
 				if templ_7745c5c3_Err != nil {
@@ -1234,7 +1226,7 @@ func toPackRow(page PackPageData, m PackMember, it packing.Item) templ.Component
 				var templ_7745c5c3_Var53 string
 				templ_7745c5c3_Var53, templ_7745c5c3_Err = templ.JoinStringErrs("Back to planned: " + it.Name)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 273, Col: 68}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 265, Col: 68}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var53))
 				if templ_7745c5c3_Err != nil {
@@ -1286,7 +1278,7 @@ func toPackRow(page PackPageData, m PackMember, it packing.Item) templ.Component
 				var templ_7745c5c3_Var55 string
 				templ_7745c5c3_Var55, templ_7745c5c3_Err = templ.JoinStringErrs(it.Name)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 287, Col: 40}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 279, Col: 40}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var55))
 				if templ_7745c5c3_Err != nil {
@@ -1320,9 +1312,9 @@ func toPackRow(page PackPageData, m PackMember, it packing.Item) templ.Component
 	})
 }
 
-// packQuantity is an item's quantity on the packing page, shown only when
-// there is more than one (09/S11): "1 pc" on every other row was noise
-// while packing. The trip page keeps it, where the quantity is being set.
+// packQuantity is an item's quantity on the packing page, shown only when there
+// is more than one: "1 pc" on every other row is noise while packing. The trip
+// page keeps it, where the quantity is being set.
 func packQuantity(n int64, class string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1370,7 +1362,7 @@ func packQuantity(n int64, class string) templ.Component {
 			var templ_7745c5c3_Var59 string
 			templ_7745c5c3_Var59, templ_7745c5c3_Err = templ.JoinStringErrs(FormatQuantity(n))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 299, Col: 88}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 291, Col: 88}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var59))
 			if templ_7745c5c3_Err != nil {
@@ -1385,14 +1377,13 @@ func packQuantity(n int64, class string) templ.Component {
 	})
 }
 
-// PackedPart holds what one member already has in the bag, right under
-// their heading. The wrapper is always on the page, so there is a stable
-// place to swap it into when the first item is packed; the <details> inside
-// exists only while something is packed, so a member with nothing packed
-// shows no "Packed (0)" (08/S1).
-// Once it exists, a tap swaps only the count and the list inside it, never
-// the <details> itself, so it stays open while a parent works through it
-// (02/S3). The whole wrapper is sent only when the part appears or goes.
+// PackedPart holds what one member already has in the bag, right under their
+// heading. The wrapper is always on the page, so there is a stable place to
+// swap it into when the first item is packed; the <details> inside exists only
+// while something is packed, so a member with nothing packed shows no "Packed
+// (0)". Once it exists, a tap swaps only the count and the list inside it,
+// never the <details> itself, so it stays open while a parent works through it.
+// The whole wrapper is sent only when the part appears or goes.
 func PackedPart(page PackPageData, m PackMember, oob bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1421,7 +1412,7 @@ func PackedPart(page PackPageData, m PackMember, oob bool) templ.Component {
 		var templ_7745c5c3_Var61 string
 		templ_7745c5c3_Var61, templ_7745c5c3_Err = templ.JoinStringErrs(packedPartID(m.ID))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 312, Col: 29}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 303, Col: 29}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var61))
 		if templ_7745c5c3_Err != nil {
@@ -1465,13 +1456,13 @@ func PackedPart(page PackPageData, m PackMember, oob bool) templ.Component {
 	})
 }
 
-// PackedSummary is the only thing saying the packed part can be opened and
-// what is inside it. Flexing a <summary> drops the browser's own disclosure
-// triangle, so the chevron on the right replaces it rather than decorating
-// it; it points down, and up while the part is open. Closed, it previews
-// the packed names, cut after two lines (11/S5); opened, the rows are on
-// show, so the preview gives way to how to take an item out (11/S3).
-// Swapped on every tap to keep the count and the preview honest (11/S6).
+// PackedSummary is the only thing saying the packed part can be opened and what
+// is inside it. Flexing a <summary> drops the browser's own disclosure
+// triangle, so the chevron on the right replaces it rather than decorating it;
+// it points down, and up while the part is open. Closed, it previews the packed
+// names, cut after two lines; opened, the rows are on show, so the preview
+// gives way to how to take an item out. It is swapped on every tap to keep the
+// count and the preview up to date.
 func PackedSummary(page PackPageData, m PackMember, oob bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1500,7 +1491,7 @@ func PackedSummary(page PackPageData, m PackMember, oob bool) templ.Component {
 		var templ_7745c5c3_Var63 string
 		templ_7745c5c3_Var63, templ_7745c5c3_Err = templ.JoinStringErrs(packedSummaryID(m.ID))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 331, Col: 28}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 322, Col: 28}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var63))
 		if templ_7745c5c3_Err != nil {
@@ -1529,7 +1520,7 @@ func PackedSummary(page PackPageData, m PackMember, oob bool) templ.Component {
 		var templ_7745c5c3_Var64 string
 		templ_7745c5c3_Var64, templ_7745c5c3_Err = templ.JoinStringErrs(FormatCount(len(m.Packed)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 337, Col: 85}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 328, Col: 85}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var64))
 		if templ_7745c5c3_Err != nil {
@@ -1542,7 +1533,7 @@ func PackedSummary(page PackPageData, m PackMember, oob bool) templ.Component {
 		var templ_7745c5c3_Var65 string
 		templ_7745c5c3_Var65, templ_7745c5c3_Err = templ.JoinStringErrs(bagPreview(m))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 341, Col: 19}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 332, Col: 19}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var65))
 		if templ_7745c5c3_Err != nil {
@@ -1603,11 +1594,11 @@ func packedMark() templ.Component {
 	})
 }
 
-// PackedList is the member's packed items, each one a tap to take it back.
-// The rows are lower than the ones still to pack, with the name struck
-// through, so the part reads as done. They are tinted packed green, as
-// prepared rows are tinted amber, so the open part has a visible end above
-// the rows still to pack (11/S8, phone check).
+// PackedList is the member's packed items, each one a tap to take it back. The
+// rows are lower than the ones still to pack, with the name struck through, so
+// the part reads as done. They are tinted packed green, as prepared rows are
+// tinted amber, so the open part has a visible end above the rows still to
+// pack.
 func PackedList(page PackPageData, m PackMember, oob bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1636,7 +1627,7 @@ func PackedList(page PackPageData, m PackMember, oob bool) templ.Component {
 		var templ_7745c5c3_Var68 string
 		templ_7745c5c3_Var68, templ_7745c5c3_Err = templ.JoinStringErrs(packedListID(m.ID))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 366, Col: 29}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 357, Col: 29}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var68))
 		if templ_7745c5c3_Err != nil {
@@ -1682,7 +1673,7 @@ func PackedList(page PackPageData, m PackMember, oob bool) templ.Component {
 				var templ_7745c5c3_Var70 string
 				templ_7745c5c3_Var70, templ_7745c5c3_Err = templ.JoinStringErrs(it.Name)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 377, Col: 66}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 368, Col: 66}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var70))
 				if templ_7745c5c3_Err != nil {
@@ -1846,7 +1837,7 @@ func tapRow(action string, m PackMember, label, class string) templ.Component {
 			var templ_7745c5c3_Var75 string
 			templ_7745c5c3_Var75, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 418, Col: 42}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 409, Col: 42}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var75))
 			if templ_7745c5c3_Err != nil {
@@ -1928,7 +1919,7 @@ func tapForm(action string, m PackMember, class string) templ.Component {
 		var templ_7745c5c3_Var79 templ.SafeURL
 		templ_7745c5c3_Var79, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(action))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 435, Col: 32}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 426, Col: 32}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var79))
 		if templ_7745c5c3_Err != nil {
@@ -1941,7 +1932,7 @@ func tapForm(action string, m PackMember, class string) templ.Component {
 		var templ_7745c5c3_Var80 string
 		templ_7745c5c3_Var80, templ_7745c5c3_Err = templ.JoinStringErrs(action)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 436, Col: 18}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 427, Col: 18}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var80))
 		if templ_7745c5c3_Err != nil {
@@ -1954,7 +1945,7 @@ func tapForm(action string, m PackMember, class string) templ.Component {
 		var templ_7745c5c3_Var81 string
 		templ_7745c5c3_Var81, templ_7745c5c3_Err = templ.JoinStringErrs("#" + toPackListID(m.ID))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 437, Col: 38}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 428, Col: 38}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var81))
 		if templ_7745c5c3_Err != nil {
@@ -1980,7 +1971,7 @@ func tapForm(action string, m PackMember, class string) templ.Component {
 		var templ_7745c5c3_Var83 string
 		templ_7745c5c3_Var83, templ_7745c5c3_Err = templ.JoinStringErrs(packedShown(m))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 442, Col: 65}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/pack_page.templ`, Line: 433, Col: 65}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var83))
 		if templ_7745c5c3_Err != nil {

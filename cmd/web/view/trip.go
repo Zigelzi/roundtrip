@@ -9,12 +9,11 @@ import (
 	"github.com/Zigelzi/roundtrip/internal/trips"
 )
 
-// defaultNights is where the slider starts: 3 days, as the form started
-// before nights replaced days (13/S1).
+// defaultNights is where the slider starts: 2 nights, a 3-day trip.
 const defaultNights = 2
 
 // returnHint holds the return date's place on the new trip form until a
-// departure is chosen, so the line does not jump in later (13/Q2).
+// departure is chosen, so the line does not jump in later.
 const returnHint = "Pick a departure date to see the return date."
 
 // TripForm holds the create-trip form's values as typed, so they can be
@@ -41,7 +40,7 @@ func (f TripForm) SliderNights() int {
 }
 
 // NightsLabel is the slider's value in words, "7 nights", shown beside it and
-// read out by screen readers (13/S6).
+// read out by screen readers.
 func (f TripForm) NightsLabel() string {
 	if n := f.SliderNights(); n != 1 {
 		return fmt.Sprintf("%d nights", n)
@@ -50,9 +49,9 @@ func (f TripForm) NightsLabel() string {
 }
 
 // ReturnDate is the day the trip comes back for the slider's nights, with its
-// weekday so it can be checked against the booking (13/Q1): "Sun 27.12.2026".
-// It is "" until a departure is known. A trip of n nights is n + 1 days, so
-// this is the last day of FormatDateRange.
+// weekday so it can be checked against the booking: "Sun 27.12.2026". It is ""
+// until a departure is known. A trip of n nights is n + 1 days, so this is the
+// last day of FormatDateRange.
 func (f TripForm) ReturnDate() string {
 	departure, err := time.Parse(trips.DateLayout, f.DepartureDate)
 	if err != nil {
@@ -129,21 +128,20 @@ type TripPageData struct {
 	// Suggestions are item names used on any trip, offered while typing.
 	Suggestions []string
 	Edit        ItemEdit
-	// Packed and Total count the whole trip's items, for the packing bar
-	// (12/S1). Prepared items are not packed (12/Q2).
+	// Packed and Total count the whole trip's items, for the packing bar.
+	// Prepared items are not packed.
 	Packed int
 	Total  int
 }
 
 // ItemEdit is the trip page's edit mode (?edit=ITEM_ID): the one item whose
 // name and quantity are being changed. While ItemID is set, every other row's
-// Edit and Remove buttons are disabled (04/S10). Zero means no row is being
-// edited.
+// Edit and Remove buttons are disabled; zero means no row is being edited.
 type ItemEdit struct {
 	ItemID int64
 	// Name and Quantity are the values in the edit fields: the item's own, or
 	// what was submitted if Submitted is set (a refused save), even when that
-	// is empty (15/S5).
+	// is empty.
 	Name      string
 	Quantity  string
 	Submitted bool

@@ -14,8 +14,8 @@ type Trip struct {
 	Departure    time.Time
 	DurationDays int64
 	// Packed, Prepared and Total count the trip's items for the trips list's
-	// progress (14/S7). Only the list fills them in, and only for upcoming
-	// trips, so they are zero on every other page.
+	// progress. Only the list fills them in, and only for upcoming trips, so
+	// they are zero on every other page.
 	Packed   int
 	Prepared int
 	Total    int

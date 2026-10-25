@@ -39,10 +39,10 @@ func (app *application) handleTrip(w http.ResponseWriter, r *http.Request) {
 	app.render(w, r, http.StatusOK, view.TripPage(page))
 }
 
-// tripPage loads everything the trip page shows: the trip, each family
-// member's items with an empty add form, and item names to suggest. edit is
-// the row to show in edit mode; it is dropped if the item is not on this
-// trip, and its fields start at the item's own values unless edit was submitted.
+// tripPage loads everything the trip page shows: the trip, each family member's
+// items with an empty add form, and item names to suggest. edit is the row to
+// show in edit mode. It is cleared if the item is not on this trip, and filled
+// from the stored item unless it holds a refused submission.
 func (app *application) tripPage(ctx context.Context, tripID int64, edit view.ItemEdit) (view.TripPageData, error) {
 	trip, err := app.loadTrip(ctx, tripID)
 	if err != nil {
@@ -62,8 +62,7 @@ func (app *application) tripPage(ctx context.Context, tripID int64, edit view.It
 		return view.TripPageData{}, err
 	}
 
-	// The packing bar counts the whole trip, the same way the packing page does
-	// (12/S2): both ask packing.ProgressOf.
+	// The packing bar counts the whole trip, the same as the packing page.
 	progress := packing.ProgressOf(items)
 	page := view.TripPageData{Trip: trip, Suggestions: suggestions, Packed: progress.Packed, Total: progress.Total}
 	for _, it := range items {
@@ -84,8 +83,8 @@ func (app *application) tripPage(ctx context.Context, tripID int64, edit view.It
 	return page, nil
 }
 
-// loadTrip reads a trip as pages show it. errTripNotFound says there is no such
-// trip.
+// loadTrip reads a trip as pages show it, or returns errTripNotFound when there
+// is no such trip.
 func (app *application) loadTrip(ctx context.Context, tripID int64) (trips.Trip, error) {
 	row, err := app.queries.GetTrip(ctx, tripID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -127,12 +126,11 @@ func (app *application) handleAddItem(w http.ResponseWriter, r *http.Request) {
 		app.tripNotFound(w, r)
 		return
 	}
-	// The trip page data is loaded up front: it holds the member's current
-	// items for the duplicate check, and is re-rendered if the input is invalid.
-	// A row being edited stays in edit mode (the form carries ?edit=) in the
-	// htmx reply and when the input is invalid. A plain successful add
-	// redirects to the member's section and closes it; accepted, since it
-	// only happens without JavaScript.
+	// The page is loaded first: it holds the member's items for the duplicate
+	// check, and is what gets re-rendered when the input is invalid. The form
+	// carries ?edit= so a row being edited stays open. A successful plain form
+	// post redirects to the member's section, which closes that row; accepted,
+	// since that only happens without JavaScript.
 	page, err := app.tripPage(r.Context(), tripID, view.ItemEdit{ItemID: editParam(r)})
 	if errors.Is(err, errTripNotFound) {
 		app.tripNotFound(w, r)
@@ -181,9 +179,9 @@ func (app *application) handleAddItem(w http.ResponseWriter, r *http.Request) {
 	app.itemsChanged(w, r, tripID, memberID)
 }
 
-// itemsChanged answers a successful add or remove: htmx gets the member's
-// fresh item list to swap in, and the packing bar with its new count (12/S4);
-// a plain form post is redirected back to the member's section.
+// itemsChanged answers a successful add or remove: htmx gets the member's fresh
+// item list to swap in, and the packing bar with its new count; a plain form
+// post is redirected back to the member's section.
 func (app *application) itemsChanged(w http.ResponseWriter, r *http.Request, tripID, memberID int64) {
 	if !isHTMX(r) {
 		http.Redirect(w, r, view.MemberURL(tripID, memberID), http.StatusSeeOther)
@@ -207,11 +205,11 @@ func isHTMX(r *http.Request) bool {
 	return r.Header.Get("HX-Request") == "true"
 }
 
-// handleSaveItem saves an item's new name and quantity (04/S8, 15). Only
-// those change; a packed item stays packed (04/R2). A save with no name field
-// at all, from a page opened before names were editable, keeps the name
-// (15/S13). An invalid value re-renders the trip page with the row still in
-// edit mode and what was typed in its fields (04/S9, 15/S4, S5).
+// handleSaveItem saves an item's new name and quantity; its status is
+// untouched, so a packed item stays packed. A save with no name field keeps the
+// old name, so a page opened before names were editable cannot blank it.
+// Invalid input re-renders the trip page with the row still open and what was
+// typed in its fields.
 func (app *application) handleSaveItem(w http.ResponseWriter, r *http.Request) {
 	tripID, err := tripIDFromPath(r)
 	if err != nil {
@@ -289,7 +287,7 @@ func (app *application) refuseItemSave(w http.ResponseWriter, r *http.Request, p
 	app.render(w, r, http.StatusUnprocessableEntity, view.TripPage(page))
 }
 
-// findItem is the index of the member who owns item id, and the item.
+// findItem returns the index of the member who owns item id, and the item.
 func findItem(members []view.MemberItems, id int64) (int, packing.Item) {
 	for i, m := range members {
 		for _, it := range m.Items {

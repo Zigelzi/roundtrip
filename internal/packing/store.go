@@ -51,8 +51,8 @@ func (s *Store) Move(ctx context.Context, tripID, itemID int64, step Step, fallb
 		return 0, err
 	}
 	// Nothing moved. Either the item is in another state (the other parent got
-	// there first: 08/S8, 08/S9, 08/S10) or it is gone (02/S10). Either way the
-	// reply shows the list as it really is, so ask whose list that is.
+	// there first) or it is gone. Either way the reply shows the list as it
+	// really is, so ask whose list that is.
 	owner, err = s.queries.GetItemOwner(ctx, db.GetItemOwnerParams{ID: itemID, TripID: tripID})
 	if errors.Is(err, sql.ErrNoRows) {
 		// Removed on the trip page by the other parent, or an id from another

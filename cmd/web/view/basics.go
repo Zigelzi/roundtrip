@@ -21,9 +21,9 @@ type MemberBasics struct {
 	Form BasicEdit
 }
 
-// FormatBasicQuantity shows a basic's quantity as two kinds: a fixed basic
-// is just its number ("2"), a daily one "1 / day", plus "+ 1 extra" when it
-// has extra.
+// FormatBasicQuantity shows a basic's quantity: a fixed basic as its number
+// ("2"), a daily one as "1 / day", plus "+ 1 extra" when it also has a fixed
+// part.
 func FormatBasicQuantity(perDay, fixed int64) string {
 	switch {
 	case perDay == 0:
@@ -36,13 +36,13 @@ func FormatBasicQuantity(perDay, fixed int64) string {
 }
 
 // BasicEdit is the basics page's edit mode (?edit=BASIC_ID): the one basic
-// being changed. While ID is set, every other row's
-// Change button is disabled. Zero means no row is being edited.
+// being changed. While ID is set, every other row's Change button is disabled;
+// zero means no row is being edited.
 type BasicEdit struct {
 	ID int64
 	// Name, PerDay and Fixed are the values in the fields: the basic's own, or
-	// what was submitted if it was refused. A zero shows as an empty field,
-	// so an empty "/ day" is what marks a fixed basic (06/Q8).
+	// what was submitted if it was refused. A zero shows as an empty field, so
+	// an empty "/ day" field marks a fixed basic.
 	Name   string
 	PerDay string
 	Fixed  string

@@ -9,10 +9,9 @@ import (
 	"github.com/Zigelzi/roundtrip/internal/db"
 )
 
-// MaxNights caps a trip's length at 14 days, so a typo can't create a trip
-// with hundreds of basics that can't be deleted (04/S11). It is the end of the
-// new trip form's slider, which starts at 1: a trip is at least 2 days
-// (13/R2).
+// MaxNights caps a trip at 13 nights (14 days), so a typo can't create a trip
+// with hundreds of basics that can't be deleted. It is the end of the new trip
+// form's slider, which starts at 1 night: a trip is at least 2 days.
 const MaxNights = 13
 
 // choosePerson is the message for a trip with nobody going.
@@ -64,8 +63,8 @@ func Validate(in Input, today time.Time) (db.CreateTripParams, []string) {
 // Split splits stored trips (ordered by departure date) into the front page's
 // two groups: upcoming trips, nearest first, and past trips, the most recently
 // returned first. A trip is past from the day after its return, so a trip
-// departing today, or one the family is on, is upcoming (14/R2). Only upcoming
-// trips carry their packing counts; past trips show none (14/S10).
+// departing today, or one the family is on, is upcoming. Only upcoming trips
+// carry their packing counts.
 func Split(rows []db.ListTripsRow, today time.Time) (upcoming, past []Trip, err error) {
 	for _, row := range rows {
 		trip, err := FromRow(row.Trip)
@@ -79,9 +78,9 @@ func Split(rows []db.ListTripsRow, today time.Time) (upcoming, past []Trip, err 
 		trip.Packed, trip.Prepared, trip.Total = int(row.Packed), int(row.Prepared), int(row.Total)
 		upcoming = append(upcoming, trip)
 	}
-	// By return day, not departure: a long trip that left first can come
-	// back last (14, Code review). Stable, so trips returning the same day
-	// keep the later departure first.
+	// By return day, not departure: a long trip that left first can come back
+	// last. Stable, so trips returning the same day keep the later departure
+	// first.
 	slices.Reverse(past)
 	slices.SortStableFunc(past, func(a, b Trip) int {
 		return b.ReturnDay().Compare(a.ReturnDay())

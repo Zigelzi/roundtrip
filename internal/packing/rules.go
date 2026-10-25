@@ -19,10 +19,10 @@ type ItemInput struct {
 	Quantity string
 }
 
-// ValidateItem checks a member's add-item or edit-item input against the
-// items they already have. It returns the quantity to store, or one
-// user-facing message per problem. ignoreID is the item being edited, which is
-// not a duplicate of itself (15/S3); adding passes 0.
+// ValidateItem checks a member's add-item or edit-item input against the items
+// they already have. It returns the quantity to store, or one user-facing
+// message per problem. ignoreID is the item being edited, which is not a
+// duplicate of itself; adding passes 0.
 func ValidateItem(in ItemInput, memberName string, existing []Item, ignoreID int64) (int64, []string) {
 	var errs []string
 	if in.Name == "" {

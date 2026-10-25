@@ -2,9 +2,9 @@ package packing
 
 import "strconv"
 
-// Basic is one of the items every new trip starts with. Its quantity on a
-// trip is BasicQuantity: PerDay x trip days + Fixed; a basic with nothing a
-// day is a fixed-quantity basic (06/Q8).
+// Basic is one of the items every new trip starts with. Its quantity on a trip
+// is BasicQuantity: PerDay x trip days + Fixed. A basic with nothing a day is a
+// fixed-quantity basic.
 type Basic struct {
 	ID     int64
 	Name   string
@@ -12,16 +12,17 @@ type Basic struct {
 	Fixed  int64
 }
 
-// BasicQuantity is how many of a basic go on a trip of days days.
+// BasicQuantity returns how many of a basic go on a trip of the given number of
+// days.
 func BasicQuantity(perDay, fixed, days int64) int64 {
 	return perDay*days + fixed
 }
 
-// MaxBasicQuantity is the most either quantity field takes (06/R7). No family
-// packs more than 20 of one thing a day or as a fixed number, and a cap keeps
-// a typo from breaking trip creation (per day x days + fixed must not
-// overflow). Loosen it if a real case turns up. Only the server checks it:
-// the fields have no browser min or max, so the page shows the message.
+// MaxBasicQuantity is the most either quantity field takes. No family packs
+// more than 20 of one thing a day or as a fixed number, and a cap keeps a typo
+// from breaking trip creation (per day x days + fixed must not overflow).
+// Loosen it if a real case turns up. Only the server checks it: the fields have
+// no browser min or max, so the page shows the message.
 const MaxBasicQuantity = 20
 
 const (

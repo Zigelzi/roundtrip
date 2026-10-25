@@ -68,15 +68,13 @@ templ PackProgress(page PackPageData, oob bool) {
 	</div>
 }
 
-// PackTripBar is the thin bar along the bottom of the header: how much of
-// the whole trip is packed (green) and prepared (amber), the rest grey
-// (10/S1). It counts the whole trip even when the page is narrowed (10/Q1).
-// It is decoration for the eye; the line beside it carries the numbers, so it
-// is hidden from screen readers. It is swapped on every tap, and with htmx
-// settling off app-wide it simply jumps to its new width (10/Out 1). A trip
-// with nothing on it shows no bar, but the element is always there, so a tap
-// whose reply finds the trip emptied (the other parent removed its last item)
-// can clear a bar already on the page.
+// PackTripBar is the thin bar along the bottom of the header: how much of the
+// whole trip is packed (green) and prepared (amber), the rest grey, even when
+// the page is narrowed. It is hidden from screen readers, since the line beside
+// it carries the numbers. It is swapped on every tap and, with htmx settling
+// off app-wide, jumps straight to its new width. A trip with nothing on it
+// shows no bar, but the element is always there, so a reply can clear a bar
+// already on the page when the other parent removed the last item.
 templ PackTripBar(page PackPageData, oob bool) {
 	if page.TripTotal > 0 {
 		<div id="pack-trip-bar" aria-hidden="true" { oobAttrs(oob)... } class="flex h-1 w-full bg-line">
@@ -87,10 +85,9 @@ templ PackTripBar(page PackPageData, oob bool) {
 	}
 }
 
-// barSegments is what the trip bar and each person's bar share: packed
-// (green) from the left, then prepared (amber), as shares of total. Both bars
-// show prepared, so a bar means the same thing wherever it is (10/Q2). The
-// rest is the bar's own grey background.
+// barSegments is what the trip bar and each person's bar share: packed (green)
+// from the left, then prepared (amber), as shares of total, so a bar means the
+// same thing wherever it is. The rest is the bar's own grey background.
 templ barSegments(packed, prepared, total int) {
 	<div data-bar="packed" class="h-full bg-packed" style={ barWidth(packed, total) }></div>
 	<div data-bar="prepared" class="h-full bg-prepared" style={ barWidth(prepared, total) }></div>
@@ -107,20 +104,15 @@ templ doneNote() {
 	</p>
 }
 
-// filterNav narrows the page to one person, or to the whole family. Plain
-// links, so the choice lives in the URL and survives every tap. Six links do
-// not fit on one line at phone width (03/S9), so they sit in a grid of three
-// equal columns, two rows for a family of four plus Everyone and Family,
-// instead of a wrapping flex row: a grid stays tidy however long a
-// FAMILY_NAMES entry is (a long one is cut short), and never needs
-// horizontal scrolling, which would push Family off-screen on first paint
-// (the reason it is ordered second in FilterOrder, not last). It is a white
-// band under the top bar, not part of it, so it scrolls away with the list.
-// Each pill counts what its view holds, packed out of total, so a parent can
-// pick whose things to pack next without opening each one (10/S6). The
-// counts change with every tap, so the row is swapped with each reply
-// (10/S7); it is a handful of links, and the reply keeps the page's
-// narrowing, so the current pill stays marked.
+// filterNav narrows the page to one person or to the whole family, as plain
+// links, so the choice lives in the URL and survives every tap. The six links
+// do not fit on one line at phone width, so they sit in a three-column grid: it
+// stays tidy however long a FAMILY_NAMES entry is, and unlike a scrolling row
+// it never pushes Family off-screen. It is a white band under the top bar, so
+// it scrolls away with the list. Each pill counts packed out of total for its
+// view, so a parent can pick whose things to pack next. The counts change with
+// every tap, so each reply swaps the row, keeping the page's narrowing so the
+// current pill stays marked.
 templ FilterNav(page PackPageData, oob bool) {
 	<nav id="pack-filter" { oobAttrs(oob)... } class="-mx-4 grid grid-cols-3 gap-2 bg-surface px-4 py-2">
 		@filterLink(PackURL(page.Trip.ID), "Everyone", page.Filter == 0, page.TripPacked, page.TripTotal)
@@ -136,13 +128,13 @@ templ FilterNav(page PackPageData, oob bool) {
 	</nav>
 }
 
-// filterLink marks the one being viewed in solid blue, so it is obvious
-// whose things are on screen. aria-current carries that to a screen reader
-// as well. A pill with nothing in it (0/0) is dimmed, so the row also shows
-// who is coming on the trip; it stays a link, and the one being viewed is
-// never dimmed (10/S6). It sinks into the page instead: the canvas grey as
-// its fill, no visible border, muted text (5.4:1). Opacity or a fainter text
-// would read as dimmer but take the text below a readable contrast.
+// filterLink marks the one being viewed in solid blue, so it is obvious whose
+// things are on screen. aria-current carries that to a screen reader as well. A
+// pill with nothing in it (0/0) is dimmed, so the row also shows who is coming
+// on the trip; it stays a link, and the one being viewed is never dimmed. It
+// sinks into the page instead: the canvas grey as its fill, no visible border,
+// muted text (5.4:1). Opacity or a fainter text would read as dimmer but take
+// the text below a readable contrast.
 templ filterLink(url, label string, active bool, packed, total int) {
 	if active {
 		<a
@@ -165,11 +157,11 @@ templ filterLink(url, label string, active bool, packed, total int) {
 	}
 }
 
-// pillCount is a pill's "9/16" under its name. The short form is for the
-// eye; a screen reader hears "9 of 16 packed" instead of "9 slash 16"
-// (10/R4). A finished count (not an empty 0/0, 10/R5) has a tick before it,
-// so done is not told by colour alone. On the active pill the count stays
-// pale on the blue, as the canvas has it, since green on blue would not read.
+// pillCount is a pill's "9/16" under its name. The short form is for the eye; a
+// screen reader hears "9 of 16 packed" instead of "9 slash 16". A finished
+// count (not an empty 0/0) has a tick before it, so done is not told by colour
+// alone. On the active pill the count stays pale on the blue, since green on
+// blue would not read.
 templ pillCount(packed, total int, class string) {
 	<span aria-hidden="true" class={ "inline-flex items-center gap-0.5 text-sm tabular-nums " + class }>
 		if isDone(packed, total) {
@@ -185,9 +177,9 @@ templ pillCount(packed, total int, class string) {
 const filterPillClass = "flex min-h-14 min-w-0 flex-col items-center justify-center " +
 	"rounded-control border px-2 text-center text-[15px] leading-5 font-semibold"
 
-	// packMemberSection is one member's heading, their packed part right under
-	// it, and then their things still to pack (11/S1). The packed part comes
-	// first so "is it in the bag?" is answered without scrolling past the list.
+	// packMemberSection is one member's heading, their packed part right under it,
+	// and then their things still to pack. The packed part comes first so "is it in
+	// the bag?" is answered without scrolling past the list.
 templ packMemberSection(page PackPageData, m PackMember) {
 	<section data-member={ m.Name } class={ sectionClass }>
 		@PackMemberHead(m, false)
@@ -197,11 +189,11 @@ templ packMemberSection(page PackPageData, m PackMember) {
 }
 
 // PackMemberHead is a member's heading and their bar: the name, how much of
-// their list is packed ("1 of 4 packed", 10/S4), and the same green and amber
-// bar as the trip's, under the heading rather than in it, since tests and
-// screen readers take the <h2> as the heading. A tap swaps it for the member
-// whose item moved, and only theirs (10/S5). A member with nothing planned
-// shows no count and no bar: their list already says "Nothing planned."
+// their list is packed ("1 of 4 packed"), and the same green and amber bar as
+// the trip's, under the heading rather than in it, since tests and screen
+// readers take the <h2> as the heading. A tap swaps it for the member whose
+// item moved, and only theirs. A member with nothing planned shows no count and
+// no bar: their list already says "Nothing planned."
 templ PackMemberHead(m PackMember, oob bool) {
 	<div id={ packHeadID(m.ID) } { oobAttrs(oob)... } class="px-4 pt-4 pb-3">
 		<h2 class="flex items-baseline justify-between gap-3 text-lg font-bold">
@@ -220,9 +212,9 @@ templ PackMemberHead(m PackMember, oob bool) {
 	</div>
 }
 
-// PackMemberList is what one member still has to pack, the part a tap
-// swaps. A member with nothing planned and a member who is finished both
-// show no rows, so the wording has to tell them apart (02/S9).
+// PackMemberList is what one member still has to pack, the part a tap swaps. A
+// member with nothing planned and a member who is finished both show no rows,
+// so the wording has to tell them apart.
 templ PackMemberList(page PackPageData, m PackMember) {
 	<div id={ toPackListID(m.ID) }>
 		if !m.HasItems() {
@@ -291,23 +283,22 @@ templ toPackRow(page PackPageData, m PackMember, it packing.Item) {
 	}
 }
 
-// packQuantity is an item's quantity on the packing page, shown only when
-// there is more than one (09/S11): "1 pc" on every other row was noise
-// while packing. The trip page keeps it, where the quantity is being set.
+// packQuantity is an item's quantity on the packing page, shown only when there
+// is more than one: "1 pc" on every other row is noise while packing. The trip
+// page keeps it, where the quantity is being set.
 templ packQuantity(n int64, class string) {
 	if n > 1 {
 		<span class={ "shrink-0 whitespace-nowrap tabular-nums " + class }>{ FormatQuantity(n) }</span>
 	}
 }
 
-// PackedPart holds what one member already has in the bag, right under
-// their heading. The wrapper is always on the page, so there is a stable
-// place to swap it into when the first item is packed; the <details> inside
-// exists only while something is packed, so a member with nothing packed
-// shows no "Packed (0)" (08/S1).
-// Once it exists, a tap swaps only the count and the list inside it, never
-// the <details> itself, so it stays open while a parent works through it
-// (02/S3). The whole wrapper is sent only when the part appears or goes.
+// PackedPart holds what one member already has in the bag, right under their
+// heading. The wrapper is always on the page, so there is a stable place to
+// swap it into when the first item is packed; the <details> inside exists only
+// while something is packed, so a member with nothing packed shows no "Packed
+// (0)". Once it exists, a tap swaps only the count and the list inside it,
+// never the <details> itself, so it stays open while a parent works through it.
+// The whole wrapper is sent only when the part appears or goes.
 templ PackedPart(page PackPageData, m PackMember, oob bool) {
 	<div id={ packedPartID(m.ID) } { oobAttrs(oob)... }>
 		if len(m.Packed) > 0 {
@@ -319,13 +310,13 @@ templ PackedPart(page PackPageData, m PackMember, oob bool) {
 	</div>
 }
 
-// PackedSummary is the only thing saying the packed part can be opened and
-// what is inside it. Flexing a <summary> drops the browser's own disclosure
-// triangle, so the chevron on the right replaces it rather than decorating
-// it; it points down, and up while the part is open. Closed, it previews
-// the packed names, cut after two lines (11/S5); opened, the rows are on
-// show, so the preview gives way to how to take an item out (11/S3).
-// Swapped on every tap to keep the count and the preview honest (11/S6).
+// PackedSummary is the only thing saying the packed part can be opened and what
+// is inside it. Flexing a <summary> drops the browser's own disclosure
+// triangle, so the chevron on the right replaces it rather than decorating it;
+// it points down, and up while the part is open. Closed, it previews the packed
+// names, cut after two lines; opened, the rows are on show, so the preview
+// gives way to how to take an item out. It is swapped on every tap to keep the
+// count and the preview up to date.
 templ PackedSummary(page PackPageData, m PackMember, oob bool) {
 	<summary
 		id={ packedSummaryID(m.ID) }
@@ -357,11 +348,11 @@ templ packedMark() {
 	</span>
 }
 
-// PackedList is the member's packed items, each one a tap to take it back.
-// The rows are lower than the ones still to pack, with the name struck
-// through, so the part reads as done. They are tinted packed green, as
-// prepared rows are tinted amber, so the open part has a visible end above
-// the rows still to pack (11/S8, phone check).
+// PackedList is the member's packed items, each one a tap to take it back. The
+// rows are lower than the ones still to pack, with the name struck through, so
+// the part reads as done. They are tinted packed green, as prepared rows are
+// tinted amber, so the open part has a visible end above the rows still to
+// pack.
 templ PackedList(page PackPageData, m PackMember, oob bool) {
 	<div id={ packedListID(m.ID) } { oobAttrs(oob)... }>
 		<ul class="divide-y divide-line border-t border-line bg-packed-soft">

@@ -30,8 +30,8 @@ func (app *application) handlePackPage(w http.ResponseWriter, r *http.Request) {
 	app.render(w, r, http.StatusOK, view.PackPage(page))
 }
 
-// Each handler names its step: the item moves only if it is in the state the
-// step starts from (08 Scope 6).
+// Each handler below names one lifecycle step. The item moves only if it is in
+// the state the step starts from.
 
 func (app *application) handlePrepareItem(w http.ResponseWriter, r *http.Request) {
 	app.moveItem(w, r, packing.Prepare)
@@ -93,8 +93,8 @@ func (app *application) packingChanged(w http.ResponseWriter, r *http.Request, t
 	}
 	i := slices.IndexFunc(page.Members, func(m view.PackMember) bool { return m.ID == memberID })
 	if i < 0 {
-		// Only reachable by hand-editing the member out of the URL. Nothing
-		// was written, so this is a bad request, not a server fault.
+		// Only reachable by hand-editing the member out of the URL. Nothing was
+		// written, so the reply is a 404, not a server error.
 		app.render(w, r, http.StatusNotFound, view.NotFound("Family member not found"))
 		return
 	}
@@ -102,15 +102,12 @@ func (app *application) packingChanged(w http.ResponseWriter, r *http.Request, t
 	app.render(w, r, http.StatusOK, view.PackChanged(page, owner, wholePartSwap(r, len(owner.Packed))))
 }
 
-// wholePartSwap says whether a member's packed part has to be sent whole.
-// Every tap form says whether its page shows the part (packed_shown). Only
-// when it does, and the member still has something packed, are the count
-// and the list swapped alone, so an open part stays open (02/S3, 08/S5,
-// also for a repeated tap that changes nothing). Otherwise the whole wrapper
-// goes: the part appears or goes, or the page was out of date and has
-// nowhere to put a count and a list (08/S9, 08/S10, or the other parent packed
-// this member's first item). A tap without the field gets the whole part:
-// it may close an open part, but it never leaves the page wrong.
+// wholePartSwap reports whether a tap's reply must replace the member's whole
+// packed part instead of just its count and list. Swapping only the inner
+// pieces keeps an open <details> open, but they exist on the page only when the
+// tap form says the part is shown (packed_shown=1) and the member still has
+// something packed. A form without the field gets the whole part: that may
+// close an open part, but never leaves the page wrong.
 func wholePartSwap(r *http.Request, packedCount int) bool {
 	return r.PostFormValue("packed_shown") != "1" || packedCount == 0
 }
@@ -132,8 +129,7 @@ func (app *application) packPage(ctx context.Context, tripID, filter int64) (vie
 		return view.PackPageData{}, err
 	}
 
-	// The whole trip's counts, the same ones the trip page's packing bar shows
-	// (12/S2): both ask packing.ProgressOf.
+	// The whole trip's counts, the same as the trip page's packing bar.
 	whole := packing.ProgressOf(items)
 	page := view.PackPageData{
 		Trip: trip, Filter: filter,
@@ -152,9 +148,8 @@ func (app *application) packPage(ctx context.Context, tripID, filter int64) (vie
 	if page.Filter != 0 && !slices.ContainsFunc(page.Members, func(m view.PackMember) bool { return m.ID == page.Filter }) {
 		page.Filter = 0
 	}
-	// Packed and Total count what is on screen: narrowed to one member, they
-	// are that member's. Only the "is packed" note uses them; the header and
-	// the trip bar count the whole trip (10/Q1).
+	// Packed and Total count only the members on screen (see
+	// view.PackPageData).
 	for _, m := range page.Shown() {
 		page.Packed += len(m.Packed)
 		page.Total += len(m.Packed) + len(m.ToPack)
