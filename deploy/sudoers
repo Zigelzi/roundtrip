@@ -1,0 +1,9 @@
+# Lets the deploy user run the Pi-side script as root without a password, and
+# nothing else. Install with `sudo visudo -f /etc/sudoers.d/roundtrip-deploy`
+# (no dot in the file name, or sudo silently ignores the file) and replace
+# DEPLOY_USER with the SSH user from deploy/deploy.conf.
+#
+# sudo matches the whole command line, so this must stay in step with the
+# `sudo -n` line in deploy/deploy.sh.
+
+DEPLOY_USER ALL=(root) NOPASSWD: /usr/local/sbin/roundtrip-pi install

@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# roundtrip-pi does the deploy steps that need root on the Pi. It is installed
+# once by hand to /usr/local/sbin/roundtrip-pi, owned by root, and the sudoers
+# rule in deploy/sudoers lets the deploy user run it without a password.
+#
+#   roundtrip-pi install           snapshot the database, install the uploaded
+#                                  binary and restart the service
+#   roundtrip-pi snapshot weekly   snapshot the database into the weekly folder;
+#                                  run as root by roundtrip-snapshot.timer, so
+#                                  the sudoers rule does not include it
+set -euo pipefail
+
+# Commands run as the roundtrip user below cannot enter the deploy user's home,
+# where an SSH command starts.
+cd /
+
+bin=/opt/roundtrip/roundtrip
+data=/var/lib/roundtrip
+db=$data/roundtrip.db
+keep=3
+
+# as_app runs a command as the roundtrip user. Every step that touches the
+# app's data folder goes through it: the app could have put symlinks there,
+# and root following them could change or delete files anywhere.
+as_app() {
+	runuser -u roundtrip -- "$@"
+}
+
+# snapshot copies the database into $data/snapshots/<kind> and keeps the newest
+# $keep there, or keeps them all when the second argument is keep-all. It uses
+# SQLite's backup, which is safe while the app is running, unlike copying the
+# file.
+snapshot() {
+	local dir=$data/snapshots/$1 prune=${2:-prune}
+	# sqlite3 would create an empty database if there is none yet. Root only
+	# looks here; a failing as_app below must stop the script, not skip this.
+	if [ ! -f "$db" ]; then
+		echo "No database yet, so no snapshot"
+		return
+	fi
+	as_app mkdir -p -m 750 "$data/snapshots" "$dir"
+	local file
+	file=$dir/roundtrip-$(date +%Y%m%d-%H%M%S).db
+	as_app sqlite3 -bail -cmd ".timeout 5000" "$db" ".backup '$file'"
+	echo "Snapshot: $file"
+
+	if [ "$prune" = keep-all ]; then
+		echo "Older snapshots are kept"
+		return
+	fi
+	# Names sort by time, so everything after the newest $keep goes.
+	as_app find "$dir" -maxdepth 1 -type f -name 'roundtrip-*.db' | sort -r | tail -n +$((keep + 1)) |
+		xargs -r -d '\n' runuser -u roundtrip -- rm -f --
+}
+
+# The upload lives in the deploy user's home, not /tmp, so no other account on
+# the Pi can replace it before it is installed. sudo sets SUDO_USER itself.
+upload_path() {
+	local home
+	home=$(getent passwd "${SUDO_USER:?run this with sudo}" | cut -d: -f6)
+	echo "$home/roundtrip-new"
+}
+
+install_binary() {
+	local new
+	new=$(upload_path)
+	# The upload is read as the deploy user, so a symlink in its place cannot
+	# make root copy a file that user may not read.
+	if ! runuser -u "$SUDO_USER" -- test -f "$new"; then
+		echo "No uploaded binary at $new" >&2
+		exit 1
+	fi
+
+	# A service that is not running usually means the last deploy failed. Its
+	# binary is the broken one, and the database may already be migrated, so
+	# neither the previous binary nor older snapshots are replaced then.
+	if systemctl is-active --quiet roundtrip; then
+		snapshot deploy
+		if [ -f "$bin" ]; then
+			cp -p "$bin" "$bin.previous"
+			echo "Previous version kept at $bin.previous"
+		fi
+	else
+		echo "Roundtrip is not running, so $bin.previous stays as it was"
+		snapshot deploy keep-all
+	fi
+
+	# The staging copy becomes root's, then the rename swaps the file in one
+	# step, which works while the old version is still running.
+	runuser -u "$SUDO_USER" -- cat "$new" >"$bin.staging"
+	chown root:root "$bin.staging"
+	chmod 755 "$bin.staging"
+	mv "$bin.staging" "$bin"
+	runuser -u "$SUDO_USER" -- rm -f "$new"
+
+	systemctl restart roundtrip
+	echo "Installed and restarted"
+}
+
+usage() {
+	echo "usage: roundtrip-pi install | roundtrip-pi snapshot weekly" >&2
+	exit 2
+}
+
+case "${1:-}" in
+install) install_binary ;;
+snapshot)
+	[ "${2:-}" = weekly ] || usage
+	snapshot weekly
+	;;
+*) usage ;;
+esac

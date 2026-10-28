@@ -1,0 +1,29 @@
+# Roundtrip on the Pi. Install to /etc/systemd/system/roundtrip.service, then
+# `sudo systemctl daemon-reload && sudo systemctl enable roundtrip`.
+# docs/deployment.md has the full setup.
+
+[Unit]
+Description=Roundtrip packing app
+After=network.target
+
+[Service]
+Type=simple
+User=roundtrip
+Group=roundtrip
+WorkingDirectory=/var/lib/roundtrip
+ExecStart=/opt/roundtrip/roundtrip
+EnvironmentFile=/etc/roundtrip/roundtrip.env
+Restart=on-failure
+RestartSec=2
+
+# The app has no login and shares the Pi with a public site, so it gets only
+# what it needs: it can write its own data folder and nothing else on disk,
+# and cannot gain more rights than the roundtrip user has.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/roundtrip
+
+[Install]
+WantedBy=multi-user.target

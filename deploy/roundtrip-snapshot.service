@@ -1,0 +1,11 @@
+# Takes one weekly snapshot of Roundtrip's database and exits. Started by
+# roundtrip-snapshot.timer; run it by hand with
+# `sudo systemctl start roundtrip-snapshot.service`.
+# docs/deployment.md has the setup.
+
+[Unit]
+Description=Roundtrip weekly database snapshot
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/roundtrip-pi snapshot weekly

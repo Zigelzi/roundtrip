@@ -1,0 +1,15 @@
+# Starts roundtrip-snapshot.service every Monday at 04:00, in the Pi's own
+# time zone. Install next to the service, then
+# `sudo systemctl enable --now roundtrip-snapshot.timer`.
+
+[Unit]
+Description=Weekly Roundtrip database snapshot
+
+[Timer]
+OnCalendar=Mon *-*-* 04:00:00
+# The Pi has no battery clock and may be off at 04:00: a missed run happens
+# at the next boot instead of being skipped.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

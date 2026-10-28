@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"runtime/debug"
 
 	"github.com/Zigelzi/roundtrip/internal/db"
 )
@@ -52,8 +53,38 @@ func main() {
 
 	app := newApplication(database)
 
+	log.Printf("roundtrip version %s", version())
 	log.Printf("listening on http://%s", address)
 	if err := http.ListenAndServe(address, app.routes()); err != nil {
 		log.Fatalf("server stopped: %v", err)
 	}
+}
+
+// version returns the short commit the binary was built from, as Go records it
+// at build time, with "+changes" when the working tree had uncommitted
+// changes. It returns "unknown" when there is no record, as with go run.
+func version() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return "unknown"
+	}
+	var revision, modified string
+	for _, setting := range info.Settings {
+		switch setting.Key {
+		case "vcs.revision":
+			revision = setting.Value
+		case "vcs.modified":
+			modified = setting.Value
+		}
+	}
+	if revision == "" {
+		return "unknown"
+	}
+	if len(revision) > 7 {
+		revision = revision[:7]
+	}
+	if modified == "true" {
+		revision += "+changes"
+	}
+	return revision
 }

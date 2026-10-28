@@ -52,6 +52,7 @@ Check it by hand with `go list -f '{{join .Imports "\n"}}' ./internal/packing | 
 | A database call a handler makes directly | a sqlc query in `sql/queries`, called from the handler, until its rule has a package |
 | Something only a page cares about | `cmd/web/view` |
 | A table or column | a Goose migration in `sql/schema`, then `make generate` |
+| Anything about running on the Pi: deploy steps, systemd units, the sudo rule, snapshots | `deploy/`, with the steps a person runs in `docs/deployment.md`. Only the binary is updated by a deploy; the root script, units and sudo rule are installed by hand, so a deploy can never change what runs as root |
 
 ## Conventions
 

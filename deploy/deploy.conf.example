@@ -1,0 +1,10 @@
+# Copy to deploy/deploy.conf (gitignored) and fill in. Read by deploy/deploy.sh.
+
+# The SSH login on the Pi, the same one go-tiimit deploys with.
+PI_USER=your-ssh-user
+
+# The Pi's fixed address on the home network.
+PI_HOST=192.168.50.56
+
+# Must match ADDR in the Pi's /etc/roundtrip/roundtrip.env.
+PORT=8090

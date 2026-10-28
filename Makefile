@@ -15,7 +15,7 @@ export
 TAILWIND_IN  = ./cmd/web/tailwind.css
 TAILWIND_OUT = ./cmd/web/static/tailwind.css
 
-.PHONY: generate build run run-lan test reset-trips dev dev/templ dev/server dev/tailwind
+.PHONY: generate build build-pi deploy run run-lan test reset-trips dev dev/templ dev/server dev/tailwind
 
 generate:
 	sqlc generate
@@ -25,6 +25,16 @@ generate:
 build: generate
 	mkdir -p build
 	go build -o ./build/roundtrip ./cmd/web
+
+# build-pi cross-compiles for the Raspberry Pi (64-bit ARM). The SQLite driver
+# is pure Go, so no C toolchain for ARM is needed.
+build-pi: generate
+	mkdir -p build
+	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o ./build/roundtrip-linux-arm64 ./cmd/web
+
+# deploy tests, builds and installs Roundtrip on the Pi. See docs/deployment.md.
+deploy:
+	./deploy/deploy.sh
 
 run: generate
 	go run ./cmd/web
