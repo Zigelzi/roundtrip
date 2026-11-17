@@ -7,11 +7,11 @@ This projects purpose is to learn and try agentic coding workflows ("vibe coding
 Two actors: Human-PM (me, making the product decisions) and the main session (the agent driving the work and, where noted, spawning sub-agents).
 
 Goals:
-1. Optimize development speed and the feedback loop by right-sizing tasks.
-2. Minimize token usage to keep costs in check and be environmentally conscious.
-3. Maximize code quality and maintainability.
+1. Reduce time to feedback by right-sizing the work and scoping it correctly.
+2. Maximize code quality and maintainability, so the codebase can be easily extended by a human or an LLM, and is secure.
+3. Optimize token usage, to learn how to run effective agentic workflows.
 
-**When goals conflict, speed and token minimization win over practicing elaborate multi-agent orchestration.** This workflow is deliberately lighter than "full" multi-agent ceremony: at this scale (one family, ~2 users) the app doesn't justify the cost, and the main session does most phases inline. Sub-agents are spawned only at the two points where independent context genuinely pays for itself: red-teaming the spec, and reviewing the diff. (A spawned agent starts cold and re-derives context, so each spawn has a real token cost.)
+**When goals conflict, the earlier goal wins: fast feedback first, then quality, then tokens. None of them is served by elaborate multi-agent orchestration.** This workflow is deliberately lighter than "full" multi-agent ceremony: at this scale (one family, ~2 users) the app doesn't justify the cost, and the main session does most phases inline. Sub-agents are spawned only at the two points where independent context genuinely pays for itself: red-teaming the spec, and reviewing the diff. (A spawned agent starts cold and re-derives context, so each spawn has a real token cost.)
 
 Version control is part of the workflow. Human-PM makes the initial baseline commit (spec + CLAUDE.md); after that all commits are made by the main session, not the Human-PM; this is a standing authorization to commit without asking each time. Each milestone runs on its own branch off `main`; each vertical slice is one focused commit on that branch once its acceptance test is green. The branch diff is what the code-review loop reviews, and the branch merges to `main` only after Human-PM accepts it. The branch is created at the start of the milestone (step 1) and the spec is authored on it (branch-first), so a discarded milestone leaves nothing on `main`.
 

@@ -40,7 +40,7 @@ Core user flow: the numbered steps live only in `spec/user-flows.md` (not restat
 
 - Two actors: Human-PM (the user, who makes the product decisions) and the main session (does most phases inline).
 - Spawn sub-agents at only two points, where independent context earns its token cost: red-teaming the spec, and code-reviewing the diff. Everything else runs inline, because each spawn starts cold and re-derives context, which is expensive.
-- When goals conflict, speed and token minimization win over practicing elaborate multi-agent orchestration. Prefer targeted work over broad codebase sweeps; flag approaches that cost notably more tokens.
+- When goals conflict, the earlier goal wins (feedback, then quality, then tokens), and none of them justifies elaborate multi-agent orchestration. Prefer targeted work over broad codebase sweeps; flag approaches that cost notably more tokens.
 - BDD acceptance conditions become tests before implementation, written independently of the code that satisfies them.
 - Implement as vertical slices, sequentially (parallel dev agents only if slices provably share no files). Right-sized = one agent can implement and self-verify it in one context without re-loading the whole app.
 - Code-review loop is bounded (max 2 rounds). Disputes resolve by type: factual → settle with a test; subjective → default to the simpler option; product/scope → escalate to Human-PM as a plain-language trade-off, never a technical vote.
@@ -50,7 +50,7 @@ Core user flow: the numbered steps live only in `spec/user-flows.md` (not restat
 - Git conventions: Conventional Commits (`type(scope): summary`); branch names per [Conventional Branch](https://conventionalbranch.org/) (`<type>/<description>`, lowercase + hyphens, e.g. `feature/packing-list`); squash the branch's slice commits into one Conventional Commit before merging to `main` (keep a clean linear log). Merges to `main` are local (`git merge --squash`), then `main` is pushed to `origin` (github.com/Zigelzi/roundtrip).
 - Milestone 0 is a local walking skeleton (one route → templ page → SQLite query, Tailwind-styled) proving the stack end-to-end before any feature. Pi deployment is deferred to its own later milestone; don't wire up deploy early. Stack constraints: BDD conditions → standard `go test` (not `godog`); Tailwind via the standalone CLI (no Node); migrations via Goose + type-safe DB access via sqlc (same as go-tiimit; `sqlc generate` is part of the build).
 
-The three goals shaping every decision: (1) right-size tasks for a good feedback loop, (2) minimize token usage for cost and environmental reasons, (3) maximize code quality and maintainability.
+The three goals shaping every decision, in priority order: (1) reduce time to feedback by right-sizing and scoping the work, (2) maximize code quality and maintainability, so a human or an LLM can extend the codebase easily and it is secure, (3) optimize token usage, to learn how to run effective agentic workflows.
 
 ## Scope constraints to respect
 

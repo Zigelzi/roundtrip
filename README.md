@@ -35,7 +35,7 @@ The process lives in [`spec/`](spec/) and is the actual subject of the experimen
 
 One milestone = one spec file = one branch = one squashed commit, so a milestone can be reviewed by reading one spec against one diff.
 
-Three goals shape every decision: right-size tasks for a fast feedback loop, keep token usage (cost and footprint) low, and keep the code readable enough that I can follow what it does.
+Three goals shape every decision, in this order: right-size and scope the work for fast feedback, keep the code maintainable and secure enough that a human or an LLM can extend it, and use tokens efficiently to learn how to run agentic workflows well.
 
 ## Stack
 
