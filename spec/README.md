@@ -12,7 +12,8 @@ One fact lives in exactly one file. When two files would state the same thing, o
 |---|---|
 | `constitution.md` | How we work: agentic workflow, tech stack, git conventions, Milestone 0. Governance. |
 | `user-flows.md` | Human-PM's file: the family, the high-level flow, and each step's success measure and current rating (1 to 5). Agents read it, and edit it only to keep step numbers in sync; the ratings are Human-PM's alone. |
-| `product-notes.md` | Reference for agents: dated observations behind each step's rating, learning from use, and the ideas list (`I1`, `I2`, ...). Agents keep it up to date. |
+| `product-notes.md` | Reference for agents: a shortlist of observations behind each step's rating, learning from use, and the open ideas (`I1`, `I2`, ...). Agents keep it up to date. |
+| `archive/product-notes.md` | Observations a milestone has addressed and ideas it has built, moved out of `product-notes.md` at merge (step 7 of `constitution.md`), idea numbers unchanged. |
 | `domain-model.md` | Shared entities (Trip, Item, …). Each entity and how it is stored. |
 | `activity-catalogue.md` | The activities and their default items, plus the design decisions behind them. Feeds milestone 04 and the activity milestones after it. |
 | `mobile-redesign.md` | The plan for the mobile redesign: decisions made on the design canvas, and the build order and scope of milestones 09 to 14. Each milestone's spec owns its own status. |
@@ -52,7 +53,7 @@ One letter per kind of thing, so a number is never ambiguous across documents:
 | `Q` | An open question about that milestone | The same milestone spec. |
 | `A` | An open item about the activity catalogue | [`activity-catalogue.md`](activity-catalogue.md), because those questions outlive any one milestone. |
 | `R` | A red-team finding and the decision on it | The milestone spec's decisions log. Prefix the milestone outside it: `04/R2`. |
-| `I` | An idea for improving the product | [`product-notes.md`](product-notes.md), because ideas outlive any one milestone. |
+| `I` | An idea for improving the product | [`product-notes.md`](product-notes.md) while open, because ideas outlive any one milestone; [`archive/product-notes.md`](archive/product-notes.md) once built. |
 
 Code comments are always outside the spec, so they always carry the milestone: `04/R2`, never a bare `R2`, since every milestone numbers from 1.
 
@@ -65,7 +66,7 @@ All five follow the scenario rule: numbers are stable, a removed one leaves a ga
 Unlike S, Q and A numbers, flow steps may be renumbered. When a step is added, removed or reordered, the same commit updates every reference, including those in finished milestone specs:
 
 1. Find them: `grep -rn "user-flows.md\|step [0-9]" spec CLAUDE.md README.md`, and ignore the workflow steps of `constitution.md`, which are a different numbering.
-2. Update each number to match the step's name, and update the numbers inside `user-flows.md` itself (the success table and the loop diagram) and in `product-notes.md`.
+2. Update each number to match the step's name, and update the numbers inside `user-flows.md` itself (the per-step headings under "What success looks like per step", their links, and the loop diagram), and the matching step headings in `product-notes.md` and `archive/product-notes.md`. Both files use the heading `### Step N - Name`, so a link's anchor changes with the step's number or name.
 
 ## Starting a milestone
 

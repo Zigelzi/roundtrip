@@ -30,7 +30,7 @@ Stack (decided; see `spec/constitution.md` for the per-choice rationale): Go + [
 
 ## What Roundtrip is
 
-A packing app for a family that travels in Finland. It is a two-player collaboration app (the two parents pack together). Today it serves one family; opening it to other families is planned (expected around November to December 2026, not yet a milestone). Minimal configuration and ideally login via Google account only. See `README.md` and `spec/user-flows.md`.
+A packing app for a family that travels in Finland. It is a two-player collaboration app (the two parents pack together). Today it serves one family; opening it to other families is planned but not yet a milestone (where it sits among the next objectives: "Direction" in `spec/product-notes.md`). Minimal configuration and ideally login via Google account only. See `README.md` and `spec/user-flows.md`.
 
 Core user flow: the numbered steps live only in `spec/user-flows.md` (not restated here, since they change; `spec/README.md` has the rule for keeping step references in sync). A distinguishing goal is the post-trip review: mark which packed items were actually useful so the future packing list improves over time, something the user finds too time-consuming with current tools.
 
