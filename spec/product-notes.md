@@ -19,7 +19,7 @@ A shortlist of problems and ideas, one short line each, under the step it belong
 ### Step 3 - Plan what to pack
 
 - [ ] Most of the editing is correcting the basics (step 1). Partly addressed by editable basics (I1) and choosing who comes on a trip (I7).
-- [ ] Adding an item feels janky, as the jump to scroll position feels off.
+- [ ] Adding an item feels janky, as the jump to scroll position feels off. Addressed with moving the add item to new page (I10).
 - [ ] Unclear which person I'm adding an item to.
 - [ ] Adding several items in a row isn't snappy.
 
@@ -69,6 +69,6 @@ Three objectives, in Human-PM's priority order. Not milestones yet: each becomes
    - Direction: users and login, and a public deploy on the Pi, for example `roundtrip.tiumo.fi` next to go-tiimit. Milestone 18's hard rule applies: no nginx route to Roundtrip before login works ([18/R14](milestones/18-pi-deploy.md)). go-tiimit's login (username and password, invite links, first user from settings) can be ported rather than designed anew.
    - 2026-12-21: go-tiimit at `tiumo.fi` has not shown the same timeouts when switching access point, so the public domain likely fixes the drops at home too. Unconfirmed cause: the upstairs access point may hand out a different address range, which the Pi's firewall (home network only, 18/R1) would block. Tailscale is ruled out by Human-PM.
 2. **Make planning and packing smoother.** The observations from the 6-day trip (2026-12-21) are filed under steps 1, 2, 3 and 6 [above](#observations-per-step). Likely three milestones, in order of how quickly each gives feedback: quick adding on the plan page (step 3), adding from the pack page (step 6), activities (step 2).
+3. **Release to a few friends as internal testers.** Needs a basic onboarding flow: (1) admin invites a user, (2) the user creates an account, (3) sets up their family members, (4) sets up the basics and activity templates, (5) creates the first trip (value moment 1), (6) packs it (value moment 2, the primary one). The least important of the three, but required before opening the app to anyone else. It is the multi-family milestone that `CLAUDE.md` says must exist before family ids or per-family data are built.
 
 Order decided 2026-12-21: the two small improvements (quick adding on the plan page, then adding from the pack page) come first, then objective 1 (login and the public domain), then activities, then objective 3.
-3. **Release to a few friends as internal testers.** Needs a basic onboarding flow: (1) admin invites a user, (2) the user creates an account, (3) sets up their family members, (4) sets up the basics and activity templates, (5) creates the first trip (value moment 1), (6) packs it (value moment 2, the primary one). The least important of the three, but required before opening the app to anyone else. It is the multi-family milestone that `CLAUDE.md` says must exist before family ids or per-family data are built.
