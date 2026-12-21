@@ -28,7 +28,7 @@ Other spec files refer to these steps by number. When steps are added, removed o
 
 ## What success looks like per step
 
-We rarely forget anything today. The cost is that preparing is an intensive task, so the success measure for Roundtrip is **how much time and energy we spend preparing for a trip**, not how few things we forget.
+We rarely forget anything today. The cost is that preparing is an intensive task, so the success measure for Roundtrip is **how much time and energy we spend preparing for a trip**. Forgetting nothing matters most to us, but it is a guardrail, not the goal: it is already good, and a change that saves effort must not make us forget more.
 
 Each step has a value moment (when the app has clearly helped) and a rough measure. The measures are a gut-feel way for us to pick which step to improve next, assessed by us after a trip, not something the app tracks.
 

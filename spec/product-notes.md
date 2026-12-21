@@ -25,7 +25,7 @@ A shortlist of problems and ideas, one short line each, under the step it belong
 
 ### Step 4 - Gather items
 
-- Nothing open.
+- [ ] The other parent may see an out-of-date list of what is gathered and prepared, so we aren't both sure what is already in the pile. Same cause as the out-of-date packed list in step 6: a page shows what was true when it loaded.
 
 ### Step 5 - Review what is missing
 
