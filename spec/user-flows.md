@@ -36,56 +36,103 @@ Each step has a value moment (when the app has clearly helped) and a rough measu
 
 ### Step 1 - Define the basics
 
-- **Value moment:** a new trip's list needs few changes, because the basics already fit each person.
-- **Rough measure:** how many basics rows we change on each trip (seen in step 3).
-- **Rating:** 4
-- **Rated on:**
-- **Why:** [observations](product-notes.md#step-1---define-the-basics)
+Parents should be able to get good defaults for items that are usually packed to every trip and adjust them to fit their family's needs easily.
+
+**Value moment:** New trip contains correct number of all the items that are always taken to the trip and setting them up for the family is effortless.
+
+**Rough measure:**
+
+1. Number of manual changes (add, edit, remove) to the items on a new trip.
+2. Number of manual adjustments (add, edit, remove) to the basics.
+
+**Rating:** 4
+
+**Rated on:** 21.12.2026
+
+**Why:** [observations](product-notes.md#step-1---define-the-basics)
 
 ### Step 2 - Plan activities
 
-- **Value moment:** picking what we will do takes a minute, and the list follows from it.
-- **Rough measure:** minutes from "new trip" to activities chosen.
-- **Rating:**
-- **Rated on:**
-- **Why:** [observations](product-notes.md#step-2---plan-activities)
+**Value moment:** picking what we will do takes a minute, and the list follows from it.
+
+**Rough measure:** minutes from "new trip" to activities chosen.
+
+**Rating:** N/A.
+
+**Rated on:** 21.12.2026
+
+**Why:** [observations](product-notes.md#step-2---plan-activities)
 
 ### Step 3 - Plan what to pack
 
-- **Value moment:** the generated list is nearly right for this trip, so we only adjust for what is special about it.
-- **Rough measure:** how much of the list we had to review and edit by hand; energy spent.
-- **Rating:**
-- **Rated on:**
-- **Why:** [observations](product-notes.md#step-3---plan-what-to-pack)
+The parent should be able to plan the items that are needed for the trip quickly and effortlessly, based on what activities the family is doing on the trip and with the basics that are taken to every trip.
+
+**Value moment:** The packing list for a new trip contains almost all items for the trip and only few specific items need to be added or edited manually.
+
+**Rough measure:**
+
+1. Number of manual changes (add, edit, remove) on a trip.
+2. Time spent on planning. Lower is better.
+
+**Rating:** 3
+
+**Rated on:** 21.12.2026
+
+**Why:** [observations](product-notes.md#step-3---plan-what-to-pack)
 
 ### Step 4 - Gather items
 
-- **Value moment:** we walk the house once, in an order that matches where things are.
-- **Rough measure:** trips around the house; time to gather.
-- **Rating:**
-- **Rated on:**
-- **Why:** [observations](product-notes.md#step-4---gather-items)
+**Value moment:** All items are gathered to one place and both parents are up to date what is gathered and prepared.
+
+**Rough measure:**
+
+1. Time spent gathering items. Lower is better.
+
+**Rating:** 4
+
+**Rated on:** 21.12.2026
+
+**Why:** [observations](product-notes.md#step-4---gather-items)
 
 ### Step 5 - Review what is missing
 
-- **Value moment:** what needs buying is obvious without reading the whole list.
-- **Rough measure:** time to a shopping list.
-- **Rating:**
-- **Rated on:**
-- **Why:** [observations](product-notes.md#step-5---review-what-is-missing)
+**Value moment:** The parent sees immediately which items needs to be get from somewhere else (bought, borrowed) and get them.
+
+**Rough measure:** time to a shopping list.
+
+**Rating:** N/A
+
+**Rated on:** 21.12.2026
+
+**Why:** [observations](product-notes.md#step-5---review-what-is-missing)
 
 ### Step 6 - Pack
 
-- **Value moment:** packing each person's bag is quick and nothing is packed twice.
-- **Rough measure:** time to pack; taps that went to the wrong row.
-- **Rating:**
-- **Rated on:**
-- **Why:** [observations](product-notes.md#step-6---pack)
+Parents should be able to pack all the items needed on the trip together and communicate effectively what still needs to be packed.
+
+**Value moment:** Both parents are aware what has been packed and everything that is needed packed.
+
+**Rough measure:**
+
+1. Number of forgotten items from the trip.
+2. Number of reversed actions (pack -> prepared and prepared -> planned indicating mistakes)
+3. Time spent on packing.
+4. Amount of communication between parents.
+
+**Rating:** 4
+
+**Rated on:** 21.12.2026
+
+**Why:** [observations](product-notes.md#step-6---pack)
 
 ### After the trip
 
-- **Value moment:** saying what was not used, or was missing, takes a couple of minutes.
-- **Rough measure:** whether we actually do it; fewer basics changes needed on the next trip.
-- **Rating:**
-- **Rated on:**
-- **Why:** [observations](product-notes.md#after-the-trip)
+**Value moment:** saying what was not used, or was missing, takes a couple of minutes.
+
+**Rough measure:** whether we actually do it; fewer basics changes needed on the next trip.
+
+**Rating:** N/A
+
+**Rated on:** 21.12.2026
+
+**Why:** [observations](product-notes.md#after-the-trip)
