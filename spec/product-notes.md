@@ -20,8 +20,8 @@ A shortlist of problems and ideas, one short line each, under the step it belong
 
 - [ ] Most of the editing is correcting the basics (step 1). Partly addressed by editable basics (I1) and choosing who comes on a trip (I7).
 - [ ] Adding an item feels janky, as the jump to scroll position feels off. Addressed with moving the add item to new page (I10).
-- [ ] Unclear which person I'm adding an item to.
-- [ ] Adding several items in a row isn't snappy.
+- [ ] Unclear which person I'm adding an item to. Addressed with the add view per person, titled with their name (I10).
+- [ ] Adding several items in a row isn't snappy. Addressed with the add view per person: name, Enter, repeat (I10).
 
 ### Step 4 - Gather items
 
