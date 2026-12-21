@@ -52,7 +52,7 @@ func (s *Store) Create(ctx context.Context, params db.CreateTripParams, going ma
 		if !owners[b.FamilyMemberID] {
 			continue
 		}
-		err := qtx.CreateItem(ctx, db.CreateItemParams{
+		_, err := qtx.CreateItem(ctx, db.CreateItemParams{
 			TripID:         id,
 			FamilyMemberID: b.FamilyMemberID,
 			Name:           b.Name,

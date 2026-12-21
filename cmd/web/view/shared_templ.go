@@ -489,12 +489,16 @@ const rowTapClass = "flex min-h-14 w-full min-w-0 items-center gap-3 py-2 pr-2 p
 // underline, the hint that the row opens. A plain "1 pc" is muted, so the
 // quantities that differ from one stand out when scanning the list.
 func quantityHintClass(one bool) string {
-	base := "shrink-0 whitespace-nowrap text-[15px] tabular-nums underline decoration-dotted " +
-		"decoration-[1.5px] underline-offset-[5px]"
+	return "shrink-0 whitespace-nowrap text-[15px] tabular-nums underline decoration-dotted " +
+		"decoration-[1.5px] underline-offset-[5px] " + quantityTone(one)
+}
+
+// quantityTone is the quantity's colour: muted for one, blue otherwise.
+func quantityTone(one bool) string {
 	if one {
-		return base + " text-muted"
+		return "text-muted"
 	}
-	return base + " text-primary"
+	return "text-primary"
 }
 
 // removeButtonClass is ✕ at a row's end: its own 48px zone, the full height

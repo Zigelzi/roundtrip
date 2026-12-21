@@ -9,9 +9,10 @@ import (
 	"context"
 )
 
-const createItem = `-- name: CreateItem :exec
+const createItem = `-- name: CreateItem :one
 INSERT INTO item (trip_id, family_member_id, name, name_key, quantity)
 VALUES (?, ?, ?, ?, ?)
+RETURNING id
 `
 
 type CreateItemParams struct {
@@ -22,15 +23,17 @@ type CreateItemParams struct {
 	Quantity       int64
 }
 
-func (q *Queries) CreateItem(ctx context.Context, arg CreateItemParams) error {
-	_, err := q.db.ExecContext(ctx, createItem,
+func (q *Queries) CreateItem(ctx context.Context, arg CreateItemParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, createItem,
 		arg.TripID,
 		arg.FamilyMemberID,
 		arg.Name,
 		arg.NameKey,
 		arg.Quantity,
 	)
-	return err
+	var id int64
+	err := row.Scan(&id)
+	return id, err
 }
 
 const deleteItem = `-- name: DeleteItem :one
@@ -50,6 +53,26 @@ func (q *Queries) DeleteItem(ctx context.Context, arg DeleteItemParams) (int64, 
 	var family_member_id int64
 	err := row.Scan(&family_member_id)
 	return family_member_id, err
+}
+
+const getItemIDByKey = `-- name: GetItemIDByKey :one
+SELECT id
+FROM item
+WHERE trip_id = ? AND family_member_id = ? AND name_key = ?
+`
+
+type GetItemIDByKeyParams struct {
+	TripID         int64
+	FamilyMemberID int64
+	NameKey        string
+}
+
+// The saved item behind a unique violation (a double-tapped Add).
+func (q *Queries) GetItemIDByKey(ctx context.Context, arg GetItemIDByKeyParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, getItemIDByKey, arg.TripID, arg.FamilyMemberID, arg.NameKey)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
 }
 
 const getItemOwner = `-- name: GetItemOwner :one

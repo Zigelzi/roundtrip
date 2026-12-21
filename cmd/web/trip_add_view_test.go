@@ -87,8 +87,9 @@ func TestAddViewOpensForAPerson(t *testing.T) {
 	}
 }
 
-// S1, Scope In 2 and Out 4: the add view has no packing bar, and its list is
-// for looking, not for removing or editing.
+// S1, Scope In 2 and Out 4: the add view has no packing bar, and "Already on
+// the list" is for looking, not for removing or editing. (20 lets the items
+// added now be removed, not these.)
 func TestAddViewHasNoBarAndNoRowActions(t *testing.T) {
 	app, database := newTestApp(t)
 	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)
@@ -158,13 +159,14 @@ func TestAddFromAddView(t *testing.T) {
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("status = %d, want 303", rec.Code)
 	}
-	if loc, want := rec.Header().Get("Location"), addViewURLFor(tripID, parent); loc != want {
+	// 20: back to the add view, carrying the new item's id for "Added now".
+	swimsuit := itemIDOf(t, database, tripID, parent, "Swimsuit")
+	if loc, want := rec.Header().Get("Location"), addedNowURL(tripID, parent, swimsuit); loc != want {
 		t.Errorf("redirect to %q, want %q (back to the add view)", loc, want)
 	}
-	body := get(t, app, addViewURLFor(tripID, parent))
-	list := body[indexOf(t, body, fmt.Sprintf(`id="items-member-%d"`, parent)):]
-	if !strings.Contains(list, "Swimsuit ×2") {
-		t.Errorf("add view does not list Swimsuit ×2:\n%s", list)
+	body := get(t, app, addedNowURL(tripID, parent, swimsuit))
+	if section := mustAddedNow(t, body); !strings.Contains(section, "Swimsuit") || !strings.Contains(section, "2 pcs") {
+		t.Errorf("add view does not list Swimsuit with 2 pcs under \"Added now\":\n%s", section)
 	}
 	if name := inputTag(t, body, "name"); strings.Contains(name, `value="Swimsuit"`) {
 		t.Errorf("name field is not empty after the add: %s", name)
@@ -185,7 +187,7 @@ func TestAddFromAddViewInPlace(t *testing.T) {
 	form := enclosingTag(t, body, `name="name"`, "<form")
 	for _, want := range []string{
 		`hx-post="` + addItemURLFor(tripID, parent) + `"`,
-		fmt.Sprintf(`hx-target="#items-member-%d"`, parent),
+		`hx-target="#add-lists"`, // 20/R13: both sections
 	} {
 		if !strings.Contains(form, want) {
 			t.Errorf("add form lacks %s: %s", want, form)
@@ -199,8 +201,8 @@ func TestAddFromAddViewInPlace(t *testing.T) {
 	}
 	reply := rec.Body.String()
 	assertOnlyMemberList(t, reply, parent)
-	if !strings.Contains(reply, "Swimsuit ×2") {
-		t.Errorf("reply does not list Swimsuit ×2:\n%s", reply)
+	if section := mustAddedNow(t, reply); !strings.Contains(section, "Swimsuit") || !strings.Contains(section, "2 pcs") {
+		t.Errorf("reply does not list Swimsuit with 2 pcs under \"Added now\":\n%s", reply)
 	}
 	errs := tagWith(t, reply, `id="add-errors"`, "<")
 	if !strings.Contains(errs, `hx-swap-oob`) {

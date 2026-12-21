@@ -1,5 +1,7 @@
 package view
 
+import "github.com/Zigelzi/roundtrip/internal/packing"
+
 // AddPage is the add view for one person: a page of its own, so the trip page
 // does not scroll after each add. From the top: the name with Done, the form
 // (the name field focused on open, its messages right under it, then the
@@ -18,9 +20,9 @@ templ AddPage(data AddPageData) {
 		<div class={ sectionClass + " mt-2" }>
 			<form
 				method="post"
-				action={ templ.SafeURL(addItemURL(data.Trip.ID, data.Member.ID)) }
+				action={ templ.SafeURL(addItemURL(data.Trip.ID, data.Member.ID) + addedQuery(data.Added)) }
 				hx-post={ addItemURL(data.Trip.ID, data.Member.ID) }
-				hx-target={ "#" + itemListID(data.Member.ID) }
+				hx-target={ "#" + addListsID }
 				hx-swap="outerHTML"
 				hx-on::after-request="if (event.detail.xhr.status === 200) { addDone(this) }"
 				class="px-4 py-4"
@@ -52,7 +54,7 @@ templ AddPage(data AddPageData) {
 					<button type="submit" class={ primaryButtonClass + " min-w-28" }>Add</button>
 				</div>
 			</form>
-			@AddItemList(data.Member)
+			@AddLists(data)
 		</div>
 		<datalist id="item-names">
 			for _, name := range data.Suggestions {
@@ -71,15 +73,53 @@ templ AddPage(data AddPageData) {
 	}
 }
 
-// AddItemList is the person's items on the add view, for looking at only:
-// one line of names under "Already on the list", as on the design canvas
-// (19/R15). Editing and removing stay on the trip page. It is the part htmx
-// swaps after an add.
-templ AddItemList(m MemberItems) {
-	<div id={ itemListID(m.ID) } class="border-t border-line px-4 pt-4 pb-5">
-		<h2 class="text-[13px] font-bold tracking-wide text-muted uppercase">Already on the list</h2>
-		<p class="mt-1.5 text-[15px] leading-normal text-muted">{ FormatItemLine(m.Items) }</p>
+// AddLists is what the add view shows under the form, and the part htmx
+// swaps after an add (20/R13): "Added now" (absent when empty), then the
+// person's other items as one line under "Already on the list", as on the
+// design canvas (19/R15). Editing and removing stay on the trip page.
+templ AddLists(data AddPageData) {
+	<div id={ addListsID }>
+		if len(data.Added) > 0 {
+			<section id="added-now" class="border-t border-line pt-4">
+				<h2 class="px-4 pb-2 text-[13px] font-bold tracking-wide text-muted uppercase">Added now</h2>
+				<ul class="divide-y divide-line border-t border-line">
+					for _, it := range data.Added {
+						<li class="flex min-h-14 items-center gap-3 bg-primary-soft pr-1 pl-4">
+							<span class="min-w-0 grow py-2">{ it.Name }</span>
+							<span class={ "shrink-0 text-[15px] whitespace-nowrap tabular-nums " + quantityTone(it.Quantity == 1) }>{ FormatQuantity(it.Quantity) }</span>
+							@removeAddedForm(data, it)
+						</li>
+					}
+				</ul>
+			</section>
+		}
+		<div id={ itemListID(data.Member.ID) } class="border-t border-line px-4 pt-4 pb-5">
+			<h2 class="text-[13px] font-bold tracking-wide text-muted uppercase">Already on the list</h2>
+			<p class="mt-1.5 text-[15px] leading-normal text-muted">{ FormatItemLine(data.Already) }</p>
+		</div>
 	</div>
+}
+
+// removeAddedForm is the ✕ of a row in "Added now" (Q4): a form post, so
+// opening a page never removes anything (20/R6). Without JavaScript its
+// address carries the visit's ids, so the add view comes back with the rest.
+// With htmx the lists are swapped and the cursor goes back to the name field,
+// since a remove is usually a typo to retype (20/R2); the listener sits on
+// the form itself, so it runs though the swap has taken the form out.
+templ removeAddedForm(data AddPageData, it packing.Item) {
+	<form
+		method="post"
+		action={ templ.SafeURL(removeAddedURL(data.Trip.ID, data.Member.ID, it.ID) + addedQuery(data.Added)) }
+		hx-post={ removeAddedURL(data.Trip.ID, data.Member.ID, it.ID) }
+		hx-target={ "#" + addListsID }
+		hx-swap="outerHTML"
+		hx-on::after-request="if (event.detail.successful) { document.querySelector('input[name=name]').focus({ preventScroll: true }) }"
+		class="flex"
+	>
+		<button type="submit" aria-label={ "Remove " + it.Name } class={ removeButtonClass }>
+			@iconRemove()
+		</button>
+	</form>
 }
 
 // AddErrors is the message area right under the name field. It is always
@@ -91,9 +131,9 @@ templ AddErrors(errs []string, oob bool) {
 	</div>
 }
 
-// AddReply answers an htmx add: the person's list and the message area (empty
+// AddReply answers an htmx add: the lists (both sections) and the message area (empty
 // after a success), but not the form, so the field keeps focus.
-templ AddReply(m MemberItems) {
-	@AddItemList(m)
-	@AddErrors(m.Form.Errors, true)
+templ AddReply(data AddPageData) {
+	@AddLists(data)
+	@AddErrors(data.Member.Form.Errors, true)
 }

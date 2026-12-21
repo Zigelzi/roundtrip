@@ -1,5 +1,7 @@
 package packing
 
+import "slices"
+
 // Item is one thing to bring on a trip, as pages show it. Status says where it
 // is in its life; the pages that do not show that (the planning page) still
 // carry it, since the loader knows it anyway.
@@ -43,4 +45,21 @@ func SplitPacked(items []Item) (toPack, packed []Item) {
 		}
 	}
 	return toPack, packed
+}
+
+// SplitAdded divides one person's items into those named by ids (oldest id
+// first, as the address lists them) and the rest. added comes back newest
+// first; an id that is none of items is dropped.
+func SplitAdded(items []Item, ids []int64) (added, rest []Item) {
+	for i := len(ids) - 1; i >= 0; i-- {
+		if j := slices.IndexFunc(items, func(it Item) bool { return it.ID == ids[i] }); j >= 0 {
+			added = append(added, items[j])
+		}
+	}
+	for _, it := range items {
+		if !slices.ContainsFunc(added, func(a Item) bool { return a.ID == it.ID }) {
+			rest = append(rest, it)
+		}
+	}
+	return added, rest
 }

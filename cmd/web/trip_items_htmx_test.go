@@ -39,9 +39,9 @@ func TestAddItemInPlaceRepliesWithOnlyTheList(t *testing.T) {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
 	assertOnlyMemberList(t, rec.Body.String(), parent)
-	// 19/R15: the add view lists items as one line, "Underwear ×4".
-	if body := rec.Body.String(); !strings.Contains(body, "Underwear ×4") {
-		t.Errorf("reply does not list Underwear ×4:\n%s", body)
+	// 20: the new item shows under "Added now" with its quantity.
+	if section := mustAddedNow(t, rec.Body.String()); !strings.Contains(section, "Underwear") || !strings.Contains(section, "4 pcs") {
+		t.Errorf("reply does not list Underwear with 4 pcs under \"Added now\":\n%s", section)
 	}
 	if n := count(t, database, "item"); n != 1 {
 		t.Errorf("%d items saved, want 1", n)

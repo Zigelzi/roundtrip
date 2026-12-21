@@ -25,8 +25,9 @@ func TestAddItem(t *testing.T) {
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("status = %d, want 303", rec.Code)
 	}
-	// 19/Q8: a plain add goes back to the add view, not the trip page.
-	if loc, want := rec.Header().Get("Location"), addViewURLFor(tripID, parent); loc != want {
+	// 19/Q8: a plain add goes back to the add view, not the trip page,
+	// carrying the new item for "Added now" (20).
+	if loc, want := rec.Header().Get("Location"), addedNowURL(tripID, parent, itemIDOf(t, database, tripID, parent, "Underwear")); loc != want {
 		t.Errorf("redirect to %q, want %q (back to Parent 1's add view)", loc, want)
 	}
 	section := memberSection(t, get(t, app, tripURLFor(tripID)), "Parent 1")

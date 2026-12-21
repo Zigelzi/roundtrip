@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -122,7 +123,11 @@ var errMemberNotFound = errors.New("family member not found")
 // addPage loads the add view for one person: the trip page's data narrowed to
 // them. Every family member has a section on every trip page, so the member is
 // looked up there. The page also holds their items for the duplicate check.
-func (app *application) addPage(ctx context.Context, tripID, memberID int64) (view.AddPageData, error) {
+//
+// added is the ids the add view's address carries (milestone 20). Only this
+// person's items on this trip count, so unknown, foreign, removed and repeated
+// ids drop out here; the returned Added holds what is left.
+func (app *application) addPage(ctx context.Context, tripID, memberID int64, added []int64) (view.AddPageData, error) {
 	page, err := app.tripPage(ctx, tripID, view.ItemEdit{})
 	if err != nil {
 		return view.AddPageData{}, err
@@ -131,7 +136,68 @@ func (app *application) addPage(ctx context.Context, tripID, memberID int64) (vi
 	if i < 0 {
 		return view.AddPageData{}, errMemberNotFound
 	}
-	return view.AddPageData{Trip: page.Trip, Member: page.Members[i], Suggestions: page.Suggestions}, nil
+	member := page.Members[i]
+	now, already := packing.SplitAdded(member.Items, added)
+	return view.AddPageData{
+		Trip: page.Trip, Member: member, Suggestions: page.Suggestions,
+		Added: now, Already: already,
+	}, nil
+}
+
+// addedIDs is the ids of the items added during this visit, as the request's
+// address carries them. An htmx post goes to a fixed address, which goes stale
+// after the first add, so it reads the page's current address (the
+// HX-Current-URL header) instead (20/R7); a plain post reads its own query.
+func addedIDs(r *http.Request) []int64 {
+	query := r.URL.Query()
+	if isHTMX(r) {
+		query = nil
+		if cur, err := url.Parse(r.Header.Get("HX-Current-URL")); err == nil {
+			query = cur.Query()
+		}
+	}
+	return parseItemIDs(query.Get("added"))
+}
+
+// maxAddedIDs caps how many ids parseItemIDs reads. A visit adds a few dozen
+// items at most; the cap keeps a crafted address from costing the server
+// work in proportion to its length.
+const maxAddedIDs = 200
+
+// parseItemIDs reads a comma-separated list of item ids ("3,7"), the form the
+// add view carries in its address. Anything that is not a positive number is
+// skipped, and so is a repeat; the order is kept. Only the last maxAddedIDs
+// parts are read: the address lists ids oldest first, and the newest are the
+// ones a parent may still want to remove.
+func parseItemIDs(raw string) []int64 {
+	var ids []int64
+	seen := make(map[int64]bool)
+	parts := strings.Split(raw, ",")
+	if len(parts) > maxAddedIDs {
+		parts = parts[len(parts)-maxAddedIDs:]
+	}
+	for _, part := range parts {
+		id, err := strconv.ParseInt(strings.TrimSpace(part), 10, 64)
+		if err != nil || id <= 0 || seen[id] {
+			continue
+		}
+		seen[id] = true
+		ids = append(ids, id)
+	}
+	return ids
+}
+
+// saveNewItem saves an item and returns its id. A unique violation is a
+// double-tapped Add: the first request already saved it, so the saved item's
+// id is returned and both requests list it (20/R10).
+func (app *application) saveNewItem(ctx context.Context, p db.CreateItemParams) (int64, error) {
+	id, err := app.queries.CreateItem(ctx, p)
+	if err != nil && db.IsUniqueViolation(err) {
+		return app.queries.GetItemIDByKey(ctx, db.GetItemIDByKeyParams{
+			TripID: p.TripID, FamilyMemberID: p.FamilyMemberID, NameKey: p.NameKey,
+		})
+	}
+	return id, err
 }
 
 // addPageFailed answers a failed addPage load: 404 for a missing trip or
@@ -168,7 +234,7 @@ func (app *application) handleAddView(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	data, err := app.addPage(r.Context(), tripID, memberID)
+	data, err := app.addPage(r.Context(), tripID, memberID, addedIDs(r))
 	if err != nil {
 		app.addPageFailed(w, r, err)
 		return
@@ -186,7 +252,8 @@ func (app *application) handleAddItem(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	data, err := app.addPage(r.Context(), tripID, memberID)
+	added := addedIDs(r)
+	data, err := app.addPage(r.Context(), tripID, memberID, added)
 	if err != nil {
 		app.addPageFailed(w, r, err)
 		return
@@ -203,36 +270,83 @@ func (app *application) handleAddItem(w http.ResponseWriter, r *http.Request) {
 		form.Errors = errs
 		data.Member.Form = form
 		if isHTMX(r) {
-			app.render(w, r, http.StatusUnprocessableEntity, view.AddReply(data.Member))
+			app.render(w, r, http.StatusUnprocessableEntity, view.AddReply(data))
 			return
 		}
 		app.render(w, r, http.StatusUnprocessableEntity, view.AddPage(data))
 		return
 	}
-	err = app.queries.CreateItem(r.Context(), db.CreateItemParams{
+	id, err := app.saveNewItem(r.Context(), db.CreateItemParams{
 		TripID:         tripID,
 		FamilyMemberID: memberID,
 		Name:           form.Name,
 		NameKey:        packing.ItemKey(form.Name),
 		Quantity:       quantity,
 	})
-	// A unique violation is a double-tapped Add: the first request already
-	// saved the item, so treat it as success.
-	if err != nil && !db.IsUniqueViolation(err) {
+	if err != nil {
 		app.serverError(w, "create item", err)
 		return
 	}
-	if !isHTMX(r) {
-		http.Redirect(w, r, view.AddURL(tripID, memberID), http.StatusSeeOther)
-		return
-	}
-	// Reload so the list holds the new item and anything the other parent added.
-	data, err = app.addPage(r.Context(), tripID, memberID)
+	// The ids kept so far (validated against this person's items) plus the new
+	// one, oldest first.
+	added = append(view.AddedIDs(data.Added), id)
+	// Reload so the lists hold the new item and anything the other parent added.
+	data, err = app.addPage(r.Context(), tripID, memberID, added)
 	if err != nil {
 		app.addPageFailed(w, r, err)
 		return
 	}
-	app.render(w, r, http.StatusOK, view.AddReply(data.Member))
+	next := view.AddURL(tripID, memberID, view.AddedIDs(data.Added)...)
+	if !isHTMX(r) {
+		http.Redirect(w, r, next, http.StatusSeeOther)
+		return
+	}
+	// Replace, never push: the phone's back still takes one step out (S7).
+	w.Header().Set("HX-Replace-Url", next)
+	app.render(w, r, http.StatusOK, view.AddReply(data))
+}
+
+// handleRemoveAdded removes an item from the add view's "Added now" (Q4).
+// Only this person's items on this trip go this way: anything else is left
+// alone, and the add view is answered as it stands. The removed id leaves the
+// address (20/R9), since the database may give its number to a new item.
+// htmx gets both lists and the address to replace; a plain post is
+// redirected to the add view.
+func (app *application) handleRemoveAdded(w http.ResponseWriter, r *http.Request) {
+	tripID, memberID, ok := app.addIDs(w, r)
+	if !ok {
+		return
+	}
+	itemID, err := pathID(r, "itemID")
+	if err != nil {
+		app.itemNotFound(w, r)
+		return
+	}
+	data, err := app.addPage(r.Context(), tripID, memberID, addedIDs(r))
+	if err != nil {
+		app.addPageFailed(w, r, err)
+		return
+	}
+	if slices.ContainsFunc(data.Member.Items, func(it packing.Item) bool { return it.ID == itemID }) {
+		// Gone already (a double tap) is fine: the reply shows the list as it is.
+		if _, err := app.queries.DeleteItem(r.Context(), db.DeleteItemParams{ID: itemID, TripID: tripID}); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			app.serverError(w, "delete item", err)
+			return
+		}
+	}
+	kept := slices.DeleteFunc(view.AddedIDs(data.Added), func(id int64) bool { return id == itemID })
+	data, err = app.addPage(r.Context(), tripID, memberID, kept)
+	if err != nil {
+		app.addPageFailed(w, r, err)
+		return
+	}
+	next := view.AddURL(tripID, memberID, view.AddedIDs(data.Added)...)
+	if !isHTMX(r) {
+		http.Redirect(w, r, next, http.StatusSeeOther)
+		return
+	}
+	w.Header().Set("HX-Replace-Url", next)
+	app.render(w, r, http.StatusOK, view.AddReply(data))
 }
 
 // itemsChanged answers a successful remove: htmx gets the member's fresh item

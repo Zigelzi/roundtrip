@@ -12,6 +12,7 @@ Observations and ideas from [`../product-notes.md`](../product-notes.md) that a 
 
 - [x] Adding an item feels janky, as the jump to scroll position feels off. Addressed by the add view per person (I10, part 1 built in 19): adding happens on a page of its own, so the trip page no longer scrolls.
 - [x] Unclear which person I'm adding an item to. Addressed by the add view per person (I10, part 1 built in 19), titled with their name.
+- [x] Adding several items in a row isn't snappy. Addressed by the add view per person (I10): name, Enter, repeat (part 1, built in 19), and "Added now" listing this visit's adds with a remove on each (part 2, built in 20).
 
 ### Step 4 - Gather items
 

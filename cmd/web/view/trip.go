@@ -170,6 +170,11 @@ type AddPageData struct {
 	Trip        trips.Trip
 	Member      MemberItems
 	Suggestions []string
+	// Added is what this visit added, newest first: the items "Added now"
+	// lists. They are also in Member.Items (the duplicate check needs them).
+	Added []packing.Item
+	// Already is the person's other items, the line under "Already on the list".
+	Already []packing.Item
 }
 
 // MemberItems is one family member's section: their items, and the add form's
@@ -223,9 +228,43 @@ func addItemURL(tripID, memberID int64) string {
 	return fmt.Sprintf("/trips/%d/members/%d/items", tripID, memberID)
 }
 
-// AddURL is a person's add view.
-func AddURL(tripID, memberID int64) string {
-	return fmt.Sprintf("/trips/%d/members/%d/add", tripID, memberID)
+// AddURL is a person's add view. The ids of the items added during the visit
+// ride in its address as ?added=3,7, oldest first (milestone 20).
+func AddURL(tripID, memberID int64, added ...int64) string {
+	u := fmt.Sprintf("/trips/%d/members/%d/add", tripID, memberID)
+	if len(added) == 0 {
+		return u
+	}
+	ids := make([]string, len(added))
+	for i, id := range added {
+		ids[i] = strconv.FormatInt(id, 10)
+	}
+	return u + "?added=" + strings.Join(ids, ",")
+}
+
+// addListsID is the id of the container holding both lists of the add view.
+const addListsID = "add-lists"
+
+// addedQuery is the ?added=... the add form posts to, so a plain post knows
+// what the visit has added; empty when nothing has been.
+func addedQuery(added []packing.Item) string {
+	return strings.TrimPrefix(AddURL(0, 0, AddedIDs(added)...), AddURL(0, 0))
+}
+
+// removeAddedURL is where a row of "Added now" posts to remove its item: under
+// the person, so only their items on this trip can go that way (20/R5).
+func removeAddedURL(tripID, memberID, itemID int64) string {
+	return fmt.Sprintf("/trips/%d/members/%d/items/%d/delete", tripID, memberID, itemID)
+}
+
+// AddedIDs is the ids of items listed newest first, oldest first, as the
+// address carries them.
+func AddedIDs(added []packing.Item) []int64 {
+	ids := make([]int64, len(added))
+	for i, it := range added {
+		ids[len(added)-1-i] = it.ID
+	}
+	return ids
 }
 
 // itemAnchor is the id of an item's row on the trip page.

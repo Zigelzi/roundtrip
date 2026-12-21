@@ -15,9 +15,16 @@ FROM item
 GROUP BY name_key
 ORDER BY name_key;
 
--- name: CreateItem :exec
+-- name: CreateItem :one
 INSERT INTO item (trip_id, family_member_id, name, name_key, quantity)
-VALUES (?, ?, ?, ?, ?);
+VALUES (?, ?, ?, ?, ?)
+RETURNING id;
+
+-- name: GetItemIDByKey :one
+-- The saved item behind a unique violation (a double-tapped Add).
+SELECT id
+FROM item
+WHERE trip_id = ? AND family_member_id = ? AND name_key = ?;
 
 -- name: MoveItemStatus :one
 -- One step of the lifecycle (08 Scope 6): the item moves only if it is in the
