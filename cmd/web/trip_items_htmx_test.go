@@ -15,22 +15,16 @@ import (
 // S15 (automated part): adding and removing items in place. Whether the name
 // field keeps focus on a phone is checked manually (see the spec).
 
-func TestTripPageWiresInPlaceAdd(t *testing.T) {
+// 19: the add form moved to the add view; its wiring is checked in
+// trip_add_view_test.go. Both pages still load htmx.
+func TestPagesLoadHTMX(t *testing.T) {
 	app, database := newTestApp(t)
 	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)
 
-	body := get(t, app, tripURLFor(tripID))
-
-	if !strings.Contains(body, `src="/static/htmx.min.js"`) {
-		t.Errorf("page does not load htmx")
-	}
-	section := memberSection(t, body, "Parent 1")
-	parent := memberID(t, database, "Parent 1")
-	if want := fmt.Sprintf(`hx-target="#items-member-%d"`, parent); !strings.Contains(section, want) {
-		t.Errorf("Parent 1's add form does not target their item list (%s)", want)
-	}
-	if want := fmt.Sprintf(`id="items-member-%d"`, parent); !strings.Contains(section, want) {
-		t.Errorf("Parent 1's item list has no %s to swap", want)
+	for _, path := range []string{tripURLFor(tripID), addViewURLFor(tripID, memberID(t, database, "Parent 1"))} {
+		if !strings.Contains(get(t, app, path), `src="/static/htmx.min.js"`) {
+			t.Errorf("%s does not load htmx", path)
+		}
 	}
 }
 
@@ -45,15 +39,16 @@ func TestAddItemInPlaceRepliesWithOnlyTheList(t *testing.T) {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
 	assertOnlyMemberList(t, rec.Body.String(), parent)
-	if body := rec.Body.String(); !strings.Contains(body, "Underwear") || !strings.Contains(body, "4 pcs") {
-		t.Errorf("reply does not list Underwear, 4 pcs:\n%s", body)
+	// 19/R15: the add view lists items as one line, "Underwear ×4".
+	if body := rec.Body.String(); !strings.Contains(body, "Underwear ×4") {
+		t.Errorf("reply does not list Underwear ×4:\n%s", body)
 	}
 	if n := count(t, database, "item"); n != 1 {
 		t.Errorf("%d items saved, want 1", n)
 	}
 }
 
-func TestAddItemInPlaceShowsErrorsInTheList(t *testing.T) {
+func TestAddItemInPlaceExplainsErrors(t *testing.T) {
 	app, database := newTestApp(t)
 	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)
 	parent := memberID(t, database, "Parent 1")
@@ -64,8 +59,10 @@ func TestAddItemInPlaceShowsErrorsInTheList(t *testing.T) {
 		t.Errorf("status = %d, want 422", rec.Code)
 	}
 	assertOnlyMemberList(t, rec.Body.String(), parent)
-	if want := html.EscapeString("Quantity must be a whole number, at least 1"); !strings.Contains(rec.Body.String(), want) {
-		t.Errorf("reply does not explain the problem")
+	// 19/R3: the message goes in the area under the name field.
+	errs := between(t, rec.Body.String(), `id="add-errors"`, "</div>")
+	if want := html.EscapeString("Quantity must be a whole number, at least 1"); !strings.Contains(errs, want) {
+		t.Errorf("message area does not explain the problem:\n%s", errs)
 	}
 }
 
@@ -109,7 +106,8 @@ func TestQuantityStepperButtonsDoNotSubmit(t *testing.T) {
 	app, database := newTestApp(t)
 	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)
 
-	section := memberSection(t, get(t, app, tripURLFor(tripID)), "Parent 1")
+	// 19: the add form's stepper is on the add view now.
+	section := get(t, app, addViewURLFor(tripID, memberID(t, database, "Parent 1")))
 
 	for _, label := range []string{"Decrease quantity", "Increase quantity"} {
 		tag := buttonTag(t, section, label)

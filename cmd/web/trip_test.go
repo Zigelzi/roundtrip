@@ -38,10 +38,6 @@ func TestViewTrip(t *testing.T) {
 		} else if !strings.Contains(section, "No items yet") {
 			t.Errorf("%s's section does not say they have no items yet", member)
 		}
-		inputTag(t, section, "name") // fails the test if the add form is missing
-		if qty := inputTag(t, section, "quantity"); !strings.Contains(qty, `value="1"`) {
-			t.Errorf("%s's add form quantity does not default to 1: %s", member, qty)
-		}
 	}
 }
 

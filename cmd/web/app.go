@@ -80,6 +80,7 @@ func (app *application) routes() http.Handler {
 	mux.HandleFunc("POST /trips/{id}/members/{memberID}/items/{itemID}/pack", app.handlePackItem)
 	mux.HandleFunc("POST /trips/{id}/members/{memberID}/items/{itemID}/unpack", app.handleUnpackItem)
 	mux.HandleFunc("POST /trips/{id}/members/{memberID}/items/{itemID}/unprepare", app.handleUnprepareItem)
+	mux.HandleFunc("GET /trips/{id}/members/{memberID}/add", app.handleAddView)
 	mux.HandleFunc("POST /trips/{id}/members/{memberID}/items", app.handleAddItem)
 	mux.HandleFunc("POST /trips/{id}/items/{itemID}/delete", app.handleRemoveItem)
 	mux.HandleFunc("POST /trips/{id}/items/{itemID}", app.handleSaveItem)

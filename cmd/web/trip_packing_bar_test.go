@@ -141,14 +141,16 @@ func TestPackingBarFollowsAddAndRemove(t *testing.T) {
 		return bar
 	}
 
-	rec := sendHTMX(t, app, fmt.Sprintf("/trips/%d/members/%d/items", tripID, parent), url.Values{"name": {"Sunscreen"}, "quantity": {"1"}})
-	bar := reply(rec)
+	// 19: adding happens on the add view, which has no bar; the trip page's
+	// bar counts the new item when the parent comes back.
+	sendHTMX(t, app, fmt.Sprintf("/trips/%d/members/%d/items", tripID, parent), url.Values{"name": {"Sunscreen"}, "quantity": {"1"}})
+	bar := packingBar(t, get(t, app, tripURLFor(tripID)))
 	wantBarLabel(t, bar, "Continue packing")
 	if !strings.Contains(bar, "1/4") {
 		t.Errorf("after adding Sunscreen, bar does not read 1/4:\n%s", bar)
 	}
 
-	rec = sendHTMX(t, app, fmt.Sprintf("/trips/%d/items/%d/delete", tripID, socks), nil)
+	rec := sendHTMX(t, app, fmt.Sprintf("/trips/%d/items/%d/delete", tripID, socks), nil)
 	wantBarLabel(t, reply(rec), "Start packing")
 
 	packItem(t, database, hat)

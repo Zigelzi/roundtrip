@@ -8,6 +8,11 @@ Observations and ideas from [`../product-notes.md`](../product-notes.md) that a 
 
 - [x] Basics are fixed in the app and can't be reviewed or tuned ([A10](../activity-catalogue.md#open-items)). Addressed by editable basics (I1).
 
+### Step 3 - Plan what to pack
+
+- [x] Adding an item feels janky, as the jump to scroll position feels off. Addressed by the add view per person (I10, part 1 built in 19): adding happens on a page of its own, so the trip page no longer scrolls.
+- [x] Unclear which person I'm adding an item to. Addressed by the add view per person (I10, part 1 built in 19), titled with their name.
+
 ### Step 4 - Gather items
 
 - [x] No "prepared" state between packed and not packed, so what's already in the pile is kept in our heads. Addressed by the prepared state (I8).

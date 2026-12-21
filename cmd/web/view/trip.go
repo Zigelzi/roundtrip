@@ -3,6 +3,7 @@ package view
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Zigelzi/roundtrip/internal/packing"
@@ -100,6 +101,22 @@ func FormatQuantity(n int64) string {
 	return fmt.Sprintf("%d pcs", n)
 }
 
+// FormatItemLine shows a person's items as one line for the add view:
+// "Hat, Shoes ×2", or "Nothing yet." when there are none (19/R15).
+func FormatItemLine(items []packing.Item) string {
+	if len(items) == 0 {
+		return "Nothing yet."
+	}
+	names := make([]string, len(items))
+	for i, it := range items {
+		names[i] = it.Name
+		if it.Quantity > 1 {
+			names[i] += fmt.Sprintf(" ×%d", it.Quantity)
+		}
+	}
+	return strings.Join(names, ", ")
+}
+
 // FormatDays shows a duration: "1 day", "3 days".
 func FormatDays(n int64) string {
 	if n == 1 {
@@ -148,7 +165,15 @@ type ItemEdit struct {
 	Errors    []string
 }
 
-// MemberItems is one family member's section: their items and add form.
+// AddPageData is everything the add view shows.
+type AddPageData struct {
+	Trip        trips.Trip
+	Member      MemberItems
+	Suggestions []string
+}
+
+// MemberItems is one family member's section: their items, and the add form's
+// values for the add view.
 type MemberItems struct {
 	ID    int64
 	Name  string
@@ -193,16 +218,14 @@ func MemberURL(tripID, memberID int64) string {
 	return TripURL(tripID) + "#" + memberAnchor(memberID)
 }
 
-// addItemURL keeps the member's anchor so that if the input is invalid, the
-// re-rendered page scrolls to the form with the error. While a row is being
-// edited it also carries ?edit=, so adding an item keeps that row open and
-// the others locked.
-func addItemURL(tripID, memberID, editID int64) string {
-	edit := ""
-	if editID != 0 {
-		edit = fmt.Sprintf("?edit=%d", editID)
-	}
-	return fmt.Sprintf("/trips/%d/members/%d/items%s#%s", tripID, memberID, edit, memberAnchor(memberID))
+// addItemURL is where the add view's form posts.
+func addItemURL(tripID, memberID int64) string {
+	return fmt.Sprintf("/trips/%d/members/%d/items", tripID, memberID)
+}
+
+// AddURL is a person's add view.
+func AddURL(tripID, memberID int64) string {
+	return fmt.Sprintf("/trips/%d/members/%d/add", tripID, memberID)
 }
 
 // itemAnchor is the id of an item's row on the trip page.

@@ -107,9 +107,8 @@ func TestAddDuplicateFamilyItemRejected(t *testing.T) {
 	if n := count(t, database, "item"); n != 1 {
 		t.Errorf("%d items saved, want 1", n)
 	}
-	section := memberSection(t, rec.Body.String(), "Family")
-	if !strings.Contains(section, "Family already has") {
-		t.Errorf("Family section does not say Family already has it:\n%s", section)
+	if !strings.Contains(rec.Body.String(), "Family already has") {
+		t.Errorf("reply does not say Family already has it")
 	}
 }
 

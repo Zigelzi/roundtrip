@@ -73,12 +73,14 @@ func TestItemCountUpdatesInPlace(t *testing.T) {
 	parent := memberID(t, database, "Parent 1")
 	socks := insertItem(t, database, tripID, "Parent 1", "Socks", 4)
 
+	// 19: adding happens on the add view; back on the trip page the heading
+	// counts the new item.
 	rec := sendHTMX(t, app, fmt.Sprintf("/trips/%d/members/%d/items", tripID, parent), url.Values{"name": {"Underwear"}, "quantity": {"4"}})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("add: status = %d, want 200", rec.Code)
 	}
-	if body := rec.Body.String(); !strings.Contains(memberHeading(t, body), ">2 items</span>") {
-		t.Errorf("reply to adding does not carry the new count, 2 items:\n%s", body)
+	if heading := memberHeading(t, memberSection(t, get(t, app, tripURLFor(tripID)), "Parent 1")); !strings.Contains(heading, ">2 items</span>") {
+		t.Errorf("after adding, Parent 1's heading does not say 2 items:\n%s", heading)
 	}
 
 	rec = sendHTMX(t, app, fmt.Sprintf("/trips/%d/items/%d/delete", tripID, socks), nil)

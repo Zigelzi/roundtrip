@@ -18,7 +18,7 @@ import (
 // The packing button is a bar fixed to the bottom of the screen, outside
 // #trip-items, so opening, saving and cancelling a row leave it alone. The
 // spacer after the lists is taller than the bar (73px: a 1px line, 12px padding
-// and a 48px button), so the last add form can scroll up above the bar.
+// and a 48px button), so the last row can scroll up above the bar.
 //
 // Coming back with the browser's Back gesture can restore the page as it was
 // left, with the bar's count from before packing. The pageshow script reloads
@@ -45,45 +45,15 @@ templ TripPage(page TripPageData) {
 				@memberSection(page.Trip.ID, m, page.Edit)
 			}
 		</div>
-		<datalist id="item-names">
-			for _, name := range page.Suggestions {
-				<option value={ name }></option>
-			}
-		</datalist>
 		<div aria-hidden="true" class="h-19"></div>
 		@packingBar(page, false)
 		<script>
 			window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
-			// After an add, keep the member's form in use: empty it, focus the
-			// name field (which also hides the packing bar) and scroll the form
-			// to the middle of the screen. The scroll waits for the phone
-			// keyboard to finish moving, otherwise the page ends up at the top.
-			function itemAdded(form) {
-				form.reset();
-				form.elements["name"].focus({ preventScroll: true });
-				setTimeout(() => scrollToCenter(form), 150);
-			}
-
-			// The browser's own smooth scroll is slow and cannot be sped up, so
-			// this one eases out over 150ms.
-			function scrollToCenter(el) {
-				const start = window.scrollY;
-				const viewHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-				const rect = el.getBoundingClientRect();
-				const distance = rect.top + rect.height / 2 - viewHeight / 2;
-				const began = performance.now();
-				const step = (now) => {
-					const t = Math.min((now - began) / 150, 1);
-					window.scrollTo(0, start + distance * (1 - (1 - t) * (1 - t)));
-					if (t < 1) requestAnimationFrame(step);
-				};
-				requestAnimationFrame(step);
-			}
 		</script>
 	}
 }
 
-// ItemsChanged answers adding or removing an item: the member's list, and the
+// ItemsChanged answers removing an item: the member's list, and the
 // packing bar out of band, since its count changed.
 templ ItemsChanged(page TripPageData, m MemberItems) {
 	@MemberItemList(page.Trip.ID, m, page.Edit)
@@ -122,10 +92,8 @@ templ packingBar(page TripPageData, oob bool) {
 	</div>
 }
 
-// memberSection is one member's items plus the add form. The form sits
-// outside the swapped item list: htmx replaces only the list, so the focused
-// name field (and the phone keyboard) stays put between additions. The add form
-// stays usable while a row is being edited; only rows lock.
+// memberSection is one member's items. Adding happens on the add view, which
+// the heading's Add link opens.
 templ memberSection(tripID int64, m MemberItems, edit ItemEdit) {
 	<section
 		id={ memberAnchor(m.ID) }
@@ -134,56 +102,29 @@ templ memberSection(tripID int64, m MemberItems, edit ItemEdit) {
 		class={ sectionClass + " " + anchorClass }
 	>
 		@MemberItemList(tripID, m, edit)
-		<form
-			method="post"
-			action={ templ.SafeURL(addItemURL(tripID, m.ID, edit.ItemID)) }
-			hx-post={ addItemURL(tripID, m.ID, edit.ItemID) }
-			hx-target={ "#" + itemListID(m.ID) }
-			hx-swap="outerHTML"
-			hx-on::after-request="if (event.detail.xhr.status === 200) { itemAdded(this) }"
-			style={ transitionName("add-" + memberAnchor(m.ID)) }
-			class="space-y-2 border-t border-line px-4 pt-3 pb-4"
-		>
-			<input
-				type="text"
-				name="name"
-				value={ m.Form.Name }
-				placeholder={ "Add an item for " + m.Name }
-				list="item-names"
-				autocomplete="off"
-				aria-label={ "Item for " + m.Name }
-				required
-				class={ inputClass }
-			/>
-			<div class="flex items-center justify-between gap-2">
-				@stepper(stepperField{
-					Name:     "quantity",
-					Value:    m.Form.Quantity,
-					Label:    "Quantity",
-					Less:     "Decrease quantity",
-					More:     "Increase quantity",
-					Min:      "1",
-					Required: true,
-					Low:      1,
-				})
-				<button type="submit" class={ secondaryButtonClass + " min-w-28" }>Add</button>
-			</div>
-		</form>
 	</section>
 }
 
 // MemberItemList is the part of a member's section that htmx swaps after an
 // item is added or removed: the heading with its item count, the items and
 // any validation errors. The heading is inside so the count stays right, and
-// the count is inside the <h2>, which tests read as the member's heading.
-// Without JavaScript the forms still work as plain posts with a redirect.
+// the count and the Add link to the add view are inside the <h2>, which tests
+// read as the member's heading. Without JavaScript the forms still work as
+// plain posts with a redirect.
 templ MemberItemList(tripID int64, m MemberItems, edit ItemEdit) {
 	<div id={ itemListID(m.ID) }>
-		<h2 class="flex items-baseline justify-between gap-3 px-4 pt-4 pb-2.5 text-lg font-bold">
+		<h2 class="flex items-center justify-between gap-3 px-4 pt-3 pb-2.5 text-lg font-bold">
 			{ m.Name }
-			<span
-				class="text-sm font-normal text-muted tabular-nums"
-			>{ FormatItemCount(len(m.Items)) }</span>
+			<span class="flex items-center gap-3">
+				<span
+					class="text-sm font-normal text-muted tabular-nums"
+				>{ FormatItemCount(len(m.Items)) }</span>
+				<a
+					href={ templ.SafeURL(AddURL(tripID, m.ID)) }
+					aria-label={ "Add an item for " + m.Name }
+					class={ secondaryButtonClass + " min-w-20" }
+				>Add</a>
+			</span>
 		</h2>
 		if len(m.Items) == 0 {
 			<p class="px-4 pb-4 text-[15px] text-muted">No items yet.</p>
@@ -198,9 +139,6 @@ templ MemberItemList(tripID int64, m MemberItems, edit ItemEdit) {
 				}
 			</ul>
 		}
-		<div class="px-4">
-			@errorList(m.Form.Errors)
-		</div>
 	</div>
 }
 

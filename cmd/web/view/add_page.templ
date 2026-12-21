@@ -1,0 +1,99 @@
+package view
+
+// AddPage is the add view for one person: a page of its own, so the trip page
+// does not scroll after each add. From the top: the name with Done, the form
+// (the name field focused on open, its messages right under it, then the
+// stepper), the person's items, and the name suggestions. It has no packing
+// bar. Done is a plain link to the person's section on the trip page, so the
+// phone's back after Done reopens this page; the pageshow script reloads it
+// then, so its list is current (milestone 19, S10).
+templ AddPage(data AddPageData) {
+	@Layout("Add for " + data.Member.Name) {
+		<header class={ topBarClass } style={ transitionName("add-header") }>
+			<div class="flex min-h-16 items-center justify-between gap-2 py-2 pr-2 pl-4">
+				<h1 class="truncate text-lg font-bold">{ data.Member.Name }</h1>
+				<a href={ templ.SafeURL(MemberURL(data.Trip.ID, data.Member.ID)) } class={ secondaryButtonClass }>Done</a>
+			</div>
+		</header>
+		<div class={ sectionClass + " mt-2" }>
+			<form
+				method="post"
+				action={ templ.SafeURL(addItemURL(data.Trip.ID, data.Member.ID)) }
+				hx-post={ addItemURL(data.Trip.ID, data.Member.ID) }
+				hx-target={ "#" + itemListID(data.Member.ID) }
+				hx-swap="outerHTML"
+				hx-on::after-request="if (event.detail.xhr.status === 200) { addDone(this) }"
+				class="px-4 py-4"
+			>
+				<input
+					type="text"
+					name="name"
+					value={ data.Member.Form.Name }
+					placeholder={ "Add an item for " + data.Member.Name }
+					list="item-names"
+					autocomplete="off"
+					aria-label={ "Item for " + data.Member.Name }
+					required
+					autofocus
+					class={ inputClass }
+				/>
+				@AddErrors(data.Member.Form.Errors, false)
+				<div class="mt-2 flex items-center justify-between gap-2">
+					@stepper(stepperField{
+						Name:     "quantity",
+						Value:    data.Member.Form.Quantity,
+						Label:    "Quantity",
+						Less:     "Decrease quantity",
+						More:     "Increase quantity",
+						Min:      "1",
+						Required: true,
+						Low:      1,
+					})
+					<button type="submit" class={ primaryButtonClass + " min-w-28" }>Add</button>
+				</div>
+			</form>
+			@AddItemList(data.Member)
+		</div>
+		<datalist id="item-names">
+			for _, name := range data.Suggestions {
+				<option value={ name }></option>
+			}
+		</datalist>
+		<script>
+			window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
+			// After an add, empty the form and keep the cursor in the name
+			// field without scrolling: the page stays where it is.
+			function addDone(form) {
+				form.reset();
+				form.elements["name"].focus({ preventScroll: true });
+			}
+		</script>
+	}
+}
+
+// AddItemList is the person's items on the add view, for looking at only:
+// one line of names under "Already on the list", as on the design canvas
+// (19/R15). Editing and removing stay on the trip page. It is the part htmx
+// swaps after an add.
+templ AddItemList(m MemberItems) {
+	<div id={ itemListID(m.ID) } class="border-t border-line px-4 pt-4 pb-5">
+		<h2 class="text-[13px] font-bold tracking-wide text-muted uppercase">Already on the list</h2>
+		<p class="mt-1.5 text-[15px] leading-normal text-muted">{ FormatItemLine(m.Items) }</p>
+	</div>
+}
+
+// AddErrors is the message area right under the name field. It is always
+// present, so an htmx reply can refresh it out of band, which clears an
+// earlier message without replacing the focused field.
+templ AddErrors(errs []string, oob bool) {
+	<div id="add-errors" { oobAttrs(oob)... }>
+		@errorList(errs)
+	</div>
+}
+
+// AddReply answers an htmx add: the person's list and the message area (empty
+// after a success), but not the form, so the field keeps focus.
+templ AddReply(m MemberItems) {
+	@AddItemList(m)
+	@AddErrors(m.Form.Errors, true)
+}

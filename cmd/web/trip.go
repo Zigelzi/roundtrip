@@ -40,7 +40,7 @@ func (app *application) handleTrip(w http.ResponseWriter, r *http.Request) {
 }
 
 // tripPage loads everything the trip page shows: the trip, each family member's
-// items with an empty add form, and item names to suggest. edit is the row to
+// items, and item names to suggest. edit is the row to
 // show in edit mode. It is cleared if the item is not on this trip, and filled
 // from the stored item unless it holds a refused submission.
 func (app *application) tripPage(ctx context.Context, tripID int64, edit view.ItemEdit) (view.TripPageData, error) {
@@ -113,36 +113,82 @@ func (app *application) tripNotFound(w http.ResponseWriter, r *http.Request) {
 	app.render(w, r, http.StatusNotFound, view.NotFound("Trip not found"))
 }
 
-// Items on the trip page: adding, editing and removing them.
+// Items on the trip page: removing and editing them. Adding has its own view,
+// one person at a time.
 
-func (app *application) handleAddItem(w http.ResponseWriter, r *http.Request) {
-	tripID, err := tripIDFromPath(r)
+// errMemberNotFound marks a family member id that doesn't exist (or isn't a number).
+var errMemberNotFound = errors.New("family member not found")
+
+// addPage loads the add view for one person: the trip page's data narrowed to
+// them. Every family member has a section on every trip page, so the member is
+// looked up there. The page also holds their items for the duplicate check.
+func (app *application) addPage(ctx context.Context, tripID, memberID int64) (view.AddPageData, error) {
+	page, err := app.tripPage(ctx, tripID, view.ItemEdit{})
 	if err != nil {
-		app.tripNotFound(w, r)
-		return
-	}
-	memberID, err := pathID(r, "memberID")
-	if err != nil {
-		app.tripNotFound(w, r)
-		return
-	}
-	// The page is loaded first: it holds the member's items for the duplicate
-	// check, and is what gets re-rendered when the input is invalid. The form
-	// carries ?edit= so a row being edited stays open. A successful plain form
-	// post redirects to the member's section, which closes that row; accepted,
-	// since that only happens without JavaScript.
-	page, err := app.tripPage(r.Context(), tripID, view.ItemEdit{ItemID: editParam(r)})
-	if errors.Is(err, errTripNotFound) {
-		app.tripNotFound(w, r)
-		return
-	}
-	if err != nil {
-		app.serverError(w, "load trip page", err)
-		return
+		return view.AddPageData{}, err
 	}
 	i := slices.IndexFunc(page.Members, func(m view.MemberItems) bool { return m.ID == memberID })
 	if i < 0 {
+		return view.AddPageData{}, errMemberNotFound
+	}
+	return view.AddPageData{Trip: page.Trip, Member: page.Members[i], Suggestions: page.Suggestions}, nil
+}
+
+// addPageFailed answers a failed addPage load: 404 for a missing trip or
+// member, 500 otherwise.
+func (app *application) addPageFailed(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, errTripNotFound):
+		app.tripNotFound(w, r)
+	case errors.Is(err, errMemberNotFound):
 		app.render(w, r, http.StatusNotFound, view.NotFound("Family member not found"))
+	default:
+		app.serverError(w, "load add view", err)
+	}
+}
+
+// addIDs reads the trip and member ids of the add routes. A bad id is a 404
+// for the thing it names, so the reply is written here.
+func (app *application) addIDs(w http.ResponseWriter, r *http.Request) (tripID, memberID int64, ok bool) {
+	tripID, err := tripIDFromPath(r)
+	if err != nil {
+		app.tripNotFound(w, r)
+		return 0, 0, false
+	}
+	memberID, err = pathID(r, "memberID")
+	if err != nil {
+		app.addPageFailed(w, r, errMemberNotFound)
+		return 0, 0, false
+	}
+	return tripID, memberID, true
+}
+
+func (app *application) handleAddView(w http.ResponseWriter, r *http.Request) {
+	tripID, memberID, ok := app.addIDs(w, r)
+	if !ok {
+		return
+	}
+	data, err := app.addPage(r.Context(), tripID, memberID)
+	if err != nil {
+		app.addPageFailed(w, r, err)
+		return
+	}
+	app.render(w, r, http.StatusOK, view.AddPage(data))
+}
+
+// handleAddItem adds an item from the add view. Success: htmx gets the fresh
+// list and an emptied message area, a plain form post is redirected back to
+// the add view. A refusal answers 422 with the message under the name field:
+// htmx gets the list and message area only (the form is left alone, so the
+// field keeps focus), a plain post gets the whole add view with what was typed.
+func (app *application) handleAddItem(w http.ResponseWriter, r *http.Request) {
+	tripID, memberID, ok := app.addIDs(w, r)
+	if !ok {
+		return
+	}
+	data, err := app.addPage(r.Context(), tripID, memberID)
+	if err != nil {
+		app.addPageFailed(w, r, err)
 		return
 	}
 
@@ -152,15 +198,15 @@ func (app *application) handleAddItem(w http.ResponseWriter, r *http.Request) {
 	}
 	quantity, errs := packing.ValidateItem(
 		packing.ItemInput{Name: form.Name, Quantity: form.Quantity},
-		page.Members[i].Name, page.Members[i].Items, 0)
+		data.Member.Name, data.Member.Items, 0)
 	if len(errs) > 0 {
 		form.Errors = errs
-		page.Members[i].Form = form
+		data.Member.Form = form
 		if isHTMX(r) {
-			app.render(w, r, http.StatusUnprocessableEntity, view.MemberItemList(tripID, page.Members[i], page.Edit))
+			app.render(w, r, http.StatusUnprocessableEntity, view.AddReply(data.Member))
 			return
 		}
-		app.render(w, r, http.StatusUnprocessableEntity, view.TripPage(page))
+		app.render(w, r, http.StatusUnprocessableEntity, view.AddPage(data))
 		return
 	}
 	err = app.queries.CreateItem(r.Context(), db.CreateItemParams{
@@ -176,12 +222,22 @@ func (app *application) handleAddItem(w http.ResponseWriter, r *http.Request) {
 		app.serverError(w, "create item", err)
 		return
 	}
-	app.itemsChanged(w, r, tripID, memberID)
+	if !isHTMX(r) {
+		http.Redirect(w, r, view.AddURL(tripID, memberID), http.StatusSeeOther)
+		return
+	}
+	// Reload so the list holds the new item and anything the other parent added.
+	data, err = app.addPage(r.Context(), tripID, memberID)
+	if err != nil {
+		app.addPageFailed(w, r, err)
+		return
+	}
+	app.render(w, r, http.StatusOK, view.AddReply(data.Member))
 }
 
-// itemsChanged answers a successful add or remove: htmx gets the member's fresh
-// item list to swap in, and the packing bar with its new count; a plain form
-// post is redirected back to the member's section.
+// itemsChanged answers a successful remove: htmx gets the member's fresh item
+// list to swap in, and the packing bar with its new count; a plain form post
+// is redirected back to the member's section.
 func (app *application) itemsChanged(w http.ResponseWriter, r *http.Request, tripID, memberID int64) {
 	if !isHTMX(r) {
 		http.Redirect(w, r, view.MemberURL(tripID, memberID), http.StatusSeeOther)

@@ -23,10 +23,11 @@ func TestAddItem(t *testing.T) {
 	rec := addItem(t, app, tripID, parent, "Underwear", "4")
 
 	if rec.Code != http.StatusSeeOther {
-		t.Fatalf("status = %d, want 303 back to the trip", rec.Code)
+		t.Fatalf("status = %d, want 303", rec.Code)
 	}
-	if loc, want := rec.Header().Get("Location"), fmt.Sprintf("/trips/%d#member-%d", tripID, parent); loc != want {
-		t.Errorf("redirect to %q, want %q (back to Parent 1's section)", loc, want)
+	// 19/Q8: a plain add goes back to the add view, not the trip page.
+	if loc, want := rec.Header().Get("Location"), addViewURLFor(tripID, parent); loc != want {
+		t.Errorf("redirect to %q, want %q (back to Parent 1's add view)", loc, want)
 	}
 	section := memberSection(t, get(t, app, tripURLFor(tripID)), "Parent 1")
 	if !strings.Contains(section, "Underwear") || !strings.Contains(section, "4 pcs") {
@@ -42,15 +43,16 @@ func TestEarlierItemNamesSuggested(t *testing.T) {
 	insertItem(t, database, earlier, "Parent 1", "sunscreen", 1)
 	newTrip := insertTrip(t, database, "Parainen", "2026-09-20", 3)
 
-	body := get(t, app, tripURLFor(newTrip))
+	// 19: the suggestions moved with the add field to the add view.
+	body := get(t, app, addViewURLFor(newTrip, memberID(t, database, "Parent 1")))
 
 	if !strings.Contains(body, `<option value="Sunscreen">`) {
-		t.Errorf("trip page does not suggest the earlier item name Sunscreen")
+		t.Errorf("add view does not suggest the earlier item name Sunscreen")
 	}
 	if n := strings.Count(strings.ToLower(body), `<option value="sunscreen">`); n != 1 {
 		t.Errorf("Sunscreen is suggested %d times, want once regardless of case", n)
 	}
-	if name := inputTag(t, memberSection(t, body, "Parent 1"), "name"); !strings.Contains(name, `list="item-names"`) {
+	if name := inputTag(t, body, "name"); !strings.Contains(name, `list="item-names"`) {
 		t.Errorf("item name field is not linked to the suggestions: %s", name)
 	}
 }
@@ -76,9 +78,8 @@ func TestAddDuplicateItemRejected(t *testing.T) {
 			if n := count(t, database, "item"); n != 1 {
 				t.Errorf("%d items saved, want 1", n)
 			}
-			section := memberSection(t, rec.Body.String(), "Parent 1")
-			if !strings.Contains(section, "Parent 1 already has") {
-				t.Errorf("Parent 1's section does not say Parent 1 already has it:\n%s", section)
+			if !strings.Contains(rec.Body.String(), "Parent 1 already has") {
+				t.Errorf("reply does not say Parent 1 already has it")
 			}
 		})
 	}
@@ -126,14 +127,8 @@ func TestAddItemRejectsInvalidInput(t *testing.T) {
 			if n := count(t, database, "item"); n != 0 {
 				t.Errorf("%d items saved, want 0", n)
 			}
-			section := memberSection(t, rec.Body.String(), "Parent 1")
-			if !strings.Contains(section, html.EscapeString(tt.wantMessage)) {
-				t.Errorf("Parent 1's section does not explain %q", tt.wantMessage)
-			}
-			// The form posts to a URL ending in Parent 1's anchor, so the page
-			// showing the error scrolls to that section rather than the top.
-			if want := fmt.Sprintf(`#member-%d"`, memberID(t, database, "Parent 1")); !strings.Contains(section, want) {
-				t.Errorf("add form action does not keep the section anchor %s", want)
+			if !strings.Contains(rec.Body.String(), html.EscapeString(tt.wantMessage)) {
+				t.Errorf("reply does not explain %q", tt.wantMessage)
 			}
 		})
 	}
