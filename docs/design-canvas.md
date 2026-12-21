@@ -21,7 +21,7 @@ Each frame has an ID in its title on the canvas (`F1 Trips`), so "update F8" is 
 | F9 | Packing: one person | `PackingPerson.dc.html` | `pack_page.templ`: `filterLink` (active), `toPackRow` |
 | F10 | Packing: all packed | `PackingDone.dc.html` | `pack_page.templ`: `doneNote`, `PackProgress` |
 | F11 | Design tokens | `Tokens.dc.html` | `cmd/web/tailwind.css`: `@theme`; sizes from `shared.templ` |
-| F12 | Add view | `AddView.dc.html` | `add_page.templ`: `AddPage`, `AddItemList` |
+| F12 | Add view | `AddView.dc.html` | `add_page.templ`: `AddPage`, `AddLists` ("Added now" and "Already on the list"), `removeAddedForm` |
 
 Shared pieces (buttons, stepper, jump links, input) live in `shared.templ` and show up in several frames. When one changes, update every frame that draws it.
 
