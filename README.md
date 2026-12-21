@@ -45,7 +45,15 @@ Mobile is the primary target: the app is used on a phone roughly all of the time
 
 ## Running it
 
-Requires Go 1.26+ and `make`.
+Requires Go 1.26+, `make` and three code generators on your `PATH`:
+
+| Tool | Install |
+|---|---|
+| [sqlc](https://sqlc.dev) | `go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest` |
+| [templ](https://templ.guide) | `go install github.com/a-h/templ/cmd/templ@v0.3.1118`; keep it equal to the `github.com/a-h/templ` version in `go.mod`, or generated code fails to compile (`undefined: templruntime...`) |
+| [Tailwind standalone CLI](https://github.com/tailwindlabs/tailwindcss/releases) (v4) | download the `tailwindcss-linux-x64` asset from the releases page (`-linux-arm64`, `-macos-*` for other machines), then `chmod +x` it and put it on your `PATH` as `tailwindcss`, e.g. `mv tailwindcss-linux-x64 ~/.local/bin/tailwindcss`; no Node needed |
+
+`make dev` additionally needs [Air](https://github.com/air-verse/air) (`go install github.com/air-verse/air@latest`). If `make` fails with `tailwindcss: No such file or directory`, the Tailwind CLI is missing from your `PATH`.
 
 ```bash
 make run   # http://127.0.0.1:8080
