@@ -12,7 +12,7 @@ Each frame has an ID in its title on the canvas (`F1 Trips`), so "update F8" is 
 |---|---|---|---|
 | F1 | Trips | `Main.dc.html` | `cmd/web/view/index.templ`: `Index`, `tripRow` |
 | F2 | New trip | `NewTrip.dc.html` | `trip_new.templ`: `NewTrip`, the nights slider |
-| F3 | Trip page | `TripPlan.dc.html` | `trip_page.templ`: `TripPage`, `memberSection`, `packingBar` |
+| F3 | Trip page | `TripPlan.dc.html` | `trip_page.templ`: `TripPage`, `MemberItemList` (heading with Add), `packingBar` |
 | F4 | Packing, everyone | `Packing.dc.html` | `pack_page.templ`: `PackPage`, `FilterNav`, `PackedPart` |
 | F5 | Basics, edit open | `Basics.dc.html` | `basics_page.templ`: `BasicsPage`, `editBasicRow` |
 | F6 | Empty: no trips | `TripsEmpty.dc.html` | `index.templ`: the "No trips yet" branch of `Index` |
@@ -21,6 +21,7 @@ Each frame has an ID in its title on the canvas (`F1 Trips`), so "update F8" is 
 | F9 | Packing: one person | `PackingPerson.dc.html` | `pack_page.templ`: `filterLink` (active), `toPackRow` |
 | F10 | Packing: all packed | `PackingDone.dc.html` | `pack_page.templ`: `doneNote`, `PackProgress` |
 | F11 | Design tokens | `Tokens.dc.html` | `cmd/web/tailwind.css`: `@theme`; sizes from `shared.templ` |
+| F12 | Add view | `AddView.dc.html` | `add_page.templ`: `AddPage`, `AddItemList` |
 
 Shared pieces (buttons, stepper, jump links, input) live in `shared.templ` and show up in several frames. When one changes, update every frame that draws it.
 
