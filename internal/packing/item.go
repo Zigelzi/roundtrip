@@ -63,3 +63,14 @@ func SplitAdded(items []Item, ids []int64) (added, rest []Item) {
 	}
 	return added, rest
 }
+
+// KnownIDs returns the ids that name one of items, in their order, each once.
+func KnownIDs(items []Item, ids []int64) []int64 {
+	var known []int64
+	for _, id := range ids {
+		if !slices.Contains(known, id) && slices.ContainsFunc(items, func(it Item) bool { return it.ID == id }) {
+			known = append(known, id)
+		}
+	}
+	return known
+}

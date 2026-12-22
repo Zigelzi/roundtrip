@@ -170,11 +170,22 @@ type AddPageData struct {
 	Trip        trips.Trip
 	Member      MemberItems
 	Suggestions []string
-	// Added is what this visit added, newest first: the items "Added now"
-	// lists. They are also in Member.Items (the duplicate check needs them).
+	// Visit is the ids of the items added during this visit for anyone on the
+	// trip, oldest first. Every address the add view writes carries them.
+	Visit []int64
+	// Added is what this visit added for this person, newest first: the items
+	// "Added now" lists. They are also in Member.Items (the duplicate check
+	// needs them).
 	Added []packing.Item
 	// Already is the person's other items, the line under "Already on the list".
 	Already []packing.Item
+	// Previous and Next are the people the arrows step to. They wrap around at
+	// the ends, so both are always set.
+	Previous MemberLink
+	Next     MemberLink
+	// Position is this person's place among People, counting from 1.
+	Position int
+	People   int
 }
 
 // MemberItems is one family member's section: their items, and the add form's
@@ -193,7 +204,8 @@ type ItemForm struct {
 	Errors   []string
 }
 
-// MemberLink is what a jump link needs: the member's section and its label.
+// MemberLink is what a link to a member needs, such as a jump link or an arrow
+// of the add view: the member's id and the label.
 type MemberLink struct {
 	ID   int64
 	Name string
@@ -245,26 +257,16 @@ func AddURL(tripID, memberID int64, added ...int64) string {
 // addListsID is the id of the container holding both lists of the add view.
 const addListsID = "add-lists"
 
-// addedQuery is the ?added=... the add form posts to, so a plain post knows
-// what the visit has added; empty when nothing has been.
-func addedQuery(added []packing.Item) string {
-	return strings.TrimPrefix(AddURL(0, 0, AddedIDs(added)...), AddURL(0, 0))
+// addedQuery is the ?added=... a plain post of the add view goes to, so it
+// knows what the visit has added; empty when nothing has been.
+func addedQuery(ids []int64) string {
+	return strings.TrimPrefix(AddURL(0, 0, ids...), AddURL(0, 0))
 }
 
 // removeAddedURL is where a row of "Added now" posts to remove its item: under
 // the person, so only their items on this trip can go that way (20/R5).
 func removeAddedURL(tripID, memberID, itemID int64) string {
 	return fmt.Sprintf("/trips/%d/members/%d/items/%d/delete", tripID, memberID, itemID)
-}
-
-// AddedIDs is the ids of items listed newest first, oldest first, as the
-// address carries them.
-func AddedIDs(added []packing.Item) []int64 {
-	ids := make([]int64, len(added))
-	for i, it := range added {
-		ids[len(added)-1-i] = it.ID
-	}
-	return ids
 }
 
 // itemAnchor is the id of an item's row on the trip page.

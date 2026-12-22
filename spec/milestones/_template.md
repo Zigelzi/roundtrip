@@ -12,8 +12,9 @@ Which `../user-flows.md` step this serves, by number and name.
 - **Out:** explicit non-goals, what we are deliberately NOT doing yet
 
 ## Acceptance conditions (BDD)
-<!-- Group conditions into named scenarios. Name each from the user's
-     perspective: a capability they gain or something they see.
+<!-- Group conditions into named scenarios. Name each as who
+     does what, in the present tense, adding the result when the action
+     alone does not say what is checked (examples in ../README.md).
      Exception: a scenario with no real user (e.g. an infrastructure or
      build check) is named by the behaviour being proven, not forced into
      a "visitor" frame. Each scenario becomes a `go test` case, written
@@ -21,7 +22,7 @@ Which `../user-flows.md` step this serves, by number and name.
      knowledge; every scenario has Given, When and Then. Test mechanics go
      in a Test notes section after the scenarios. -->
 
-### S1: <visitor sees / can …>
+### S1: <Parent does … (and sees / returns to …)>
 - Given <state>
 - When <action>
 - Then <observable result>

@@ -1,26 +1,57 @@
 package view
 
-import "github.com/Zigelzi/roundtrip/internal/packing"
+import (
+	"fmt"
+
+	"github.com/Zigelzi/roundtrip/internal/packing"
+)
 
 // AddPage is the add view for one person: a page of its own, so the trip page
-// does not scroll after each add. From the top: the name with Done, the form
-// (the name field focused on open, its messages right under it, then the
-// stepper), the person's items, and the name suggestions. It has no packing
-// bar. Done is a plain link to the person's section on the trip page, so the
-// phone's back after Done reopens this page; the pageshow script reloads it
-// then, so its list is current (milestone 19, S10).
+// does not scroll after each add. It is the part a step swaps (addView), then
+// the script, which stays put: a swapped script would add its listener again on
+// every step. It has no packing bar. Done is a plain
+// link to the person's section on the trip page, so the phone's back after Done
+// reopens this page; the pageshow script reloads it then, so its list is
+// current (milestone 19, S10).
 templ AddPage(data AddPageData) {
-	@Layout("Add for " + data.Member.Name) {
-		<header class={ topBarClass } style={ transitionName("add-header") }>
-			<div class="flex min-h-16 items-center justify-between gap-2 py-2 pr-2 pl-4">
-				<h1 class="truncate text-lg font-bold">{ data.Member.Name }</h1>
-				<a href={ templ.SafeURL(MemberURL(data.Trip.ID, data.Member.ID)) } class={ secondaryButtonClass }>Done</a>
-			</div>
-		</header>
+	@Layout(addTitle(data)) {
+		@addView(data)
+		<script>
+			window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
+			// After an add, empty the form and keep the cursor in the name
+			// field without scrolling: the page stays where it is.
+			function addDone(form) {
+				form.reset();
+				form.elements["name"].focus({ preventScroll: true });
+			}
+		</script>
+	}
+}
+
+// AddStep answers an arrow's htmx request: the next person's title for the
+// browser, and their add view.
+templ AddStep(data AddPageData) {
+	@pageTitle(addTitle(data))
+	@addView(data)
+}
+
+func addTitle(data AddPageData) string {
+	return "Add for " + data.Member.Name
+}
+
+// addView is everything about the person shown. From the top: the header, the
+// form (the name field focused on open, its messages right under it, then the
+// stepper), the person's items and the name suggestions, which a step refreshes
+// so they include what this visit added. Its hx-sync puts adds and steps in one
+// queue, so each is sent with the address the one before it left. Only the
+// remove forms set their own (removeAddedForm).
+templ addView(data AddPageData) {
+	<div id="add-view" hx-sync="this:queue all">
+		@addHeader(data)
 		<div class={ sectionClass + " mt-2" }>
 			<form
 				method="post"
-				action={ templ.SafeURL(addItemURL(data.Trip.ID, data.Member.ID) + addedQuery(data.Added)) }
+				action={ templ.SafeURL(addItemURL(data.Trip.ID, data.Member.ID) + addedQuery(data.Visit)) }
 				hx-post={ addItemURL(data.Trip.ID, data.Member.ID) }
 				hx-target={ "#" + addListsID }
 				hx-swap="outerHTML"
@@ -61,16 +92,47 @@ templ AddPage(data AddPageData) {
 				<option value={ name }></option>
 			}
 		</datalist>
-		<script>
-			window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
-			// After an add, empty the form and keep the cursor in the name
-			// field without scrolling: the page stays where it is.
-			function addDone(form) {
-				form.reset();
-				form.elements["name"].focus({ preventScroll: true });
+	</div>
+}
+
+// addHeader is the add view's sticky top: Done, then the person's name between
+// the arrows. The gap between the rows keeps the next arrow from being tapped
+// for Done; otherwise it is kept low, since the keyboard leaves little room.
+templ addHeader(data AddPageData) {
+	<header class={ topBarClass } style={ transitionName("add-header") }>
+		<div class="flex items-center justify-between gap-2 pt-2 pr-2 pl-4">
+			<p class="text-sm text-muted">Adding items</p>
+			<a href={ templ.SafeURL(MemberURL(data.Trip.ID, data.Member.ID)) } class={ secondaryButtonClass }>Done</a>
+		</div>
+		<div class="mt-3 flex items-center gap-2 px-2 pb-2">
+			@stepArrow(data, data.Previous, "Previous") {
+				@iconBack()
 			}
-		</script>
-	}
+			<div class="min-w-0 grow text-center">
+				<h1 class="truncate text-lg font-bold">{ data.Member.Name }</h1>
+				<p class="text-sm text-muted tabular-nums">{ fmt.Sprintf("%d of %d", data.Position, data.People) }</p>
+			</div>
+			@stepArrow(data, data.Next, "Next") {
+				@iconForward()
+			}
+		</div>
+	</header>
+}
+
+// stepArrow is a link to another person's add view. Its href carries the
+// visit's ids, for use without JavaScript. With htmx the server reads them from
+// the page's current address instead, since an add leaves the arrows as drawn.
+templ stepArrow(data AddPageData, to MemberLink, direction string) {
+	<a
+		href={ templ.SafeURL(AddURL(data.Trip.ID, to.ID, data.Visit...)) }
+		hx-get={ AddURL(data.Trip.ID, to.ID) }
+		hx-target="#add-view"
+		hx-swap="outerHTML show:window:top"
+		aria-label={ direction + ": " + to.Name }
+		class={ iconButtonClass + " border border-line-strong bg-surface" }
+	>
+		{ children... }
+	</a>
 }
 
 // AddLists is what the add view shows under the form, and the part htmx
@@ -106,11 +168,16 @@ templ AddLists(data AddPageData) {
 // With htmx the lists are swapped and the cursor goes back to the name field,
 // since a remove is usually a typo to retype (20/R2); the listener sits on
 // the form itself, so it runs though the swap has taken the form out.
+//
+// A remove tapped while another request runs is dropped, not queued: that
+// request's reply takes this form off the page, and htmx stops at a queued
+// request whose form is gone, leaving the step behind it to fire much later.
 templ removeAddedForm(data AddPageData, it packing.Item) {
 	<form
 		method="post"
-		action={ templ.SafeURL(removeAddedURL(data.Trip.ID, data.Member.ID, it.ID) + addedQuery(data.Added)) }
+		action={ templ.SafeURL(removeAddedURL(data.Trip.ID, data.Member.ID, it.ID) + addedQuery(data.Visit)) }
 		hx-post={ removeAddedURL(data.Trip.ID, data.Member.ID, it.ID) }
+		hx-sync="#add-view:drop"
 		hx-target={ "#" + addListsID }
 		hx-swap="outerHTML"
 		hx-on::after-request="if (event.detail.successful) { document.querySelector('input[name=name]').focus({ preventScroll: true }) }"

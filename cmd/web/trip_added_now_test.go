@@ -337,26 +337,25 @@ func TestAddedNowIgnoresOthersItems(t *testing.T) {
 	}
 }
 
-// S11 on the add path: ids in the current address that are not this
-// person's are dropped from the address the reply gives back.
-func TestAddedNowAddDropsOthersIDs(t *testing.T) {
+// S11 on the add path, narrowed by milestone 21 (21/R3): another person's id
+// stays in the address the reply gives back, since the visit may step to them,
+// but their item is not shown. Another trip's ids and unknown ids drop out.
+func TestAddedNowAddKeepsOnlyThisTripsIDs(t *testing.T) {
 	app, database := newTestApp(t)
 	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)
+	other := insertTrip(t, database, "Levi", "2026-03-01", 5)
 	parent := memberID(t, database, "Parent 1")
 	book := insertItem(t, database, tripID, "Parent 2", "Book", 1)
+	skis := insertItem(t, database, other, "Parent 1", "Skis", 1)
 
-	reply, next := addInPlace(t, app, tripID, parent, addedNowURL(tripID, parent, book), "Towel", "1")
+	reply, next := addInPlace(t, app, tripID, parent, addedNowURL(tripID, parent, skis, book, 9999, book), "Towel", "1")
 
-	if strings.Contains(mustAddedNow(t, reply), "Book") {
-		t.Errorf("\"Added now\" shows Parent 2's Book")
+	if section := mustAddedNow(t, reply); strings.Contains(section, "Book") || strings.Contains(section, "Skis") {
+		t.Errorf("\"Added now\" shows another person's or trip's item:\n%s", section)
 	}
-	u, err := url.Parse(next)
-	if err != nil {
-		t.Fatalf("new address %q: %v", next, err)
-	}
-	towel := itemIDOf(t, database, tripID, parent, "Towel")
-	if got, want := u.Query().Get("added"), fmt.Sprint(towel); got != want {
-		t.Errorf("the new address lists added=%q, want %q (Towel only, not Parent 2's Book)", got, want)
+	want := fmt.Sprintf("%d,%d", book, itemIDOf(t, database, tripID, parent, "Towel"))
+	if got := addedParam(t, next); got != want {
+		t.Errorf("the new address lists added=%q, want %q (Book and Towel, oldest first)", got, want)
 	}
 }
 

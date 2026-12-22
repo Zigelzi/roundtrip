@@ -20,7 +20,7 @@ templ Layout(title string) {
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
-			<title>{ title } · Roundtrip</title>
+			@pageTitle(title)
 			<link rel="stylesheet" href="/static/tailwind.css"/>
 			<meta name="htmx-config" content={ htmxConfig }/>
 			<script src="/static/htmx.min.js" defer></script>
@@ -31,4 +31,10 @@ templ Layout(title string) {
 			</main>
 		</body>
 	</html>
+}
+
+// pageTitle is the browser's title. A reply that swaps in another page's
+// content sends it too, and htmx applies it.
+templ pageTitle(title string) {
+	<title>{ title } · Roundtrip</title>
 }

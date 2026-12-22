@@ -124,9 +124,9 @@ var errMemberNotFound = errors.New("family member not found")
 // them. Every family member has a section on every trip page, so the member is
 // looked up there. The page also holds their items for the duplicate check.
 //
-// added is the ids the add view's address carries (milestone 20). Only this
-// person's items on this trip count, so unknown, foreign, removed and repeated
-// ids drop out here; the returned Added holds what is left.
+// added is the ids the add view's address carries for the whole visit. Ids that
+// are on no item of this trip, and repeats, drop out here; the returned Visit
+// holds what is left, and Added the part of it that is this person's.
 func (app *application) addPage(ctx context.Context, tripID, memberID int64, added []int64) (view.AddPageData, error) {
 	page, err := app.tripPage(ctx, tripID, view.ItemEdit{})
 	if err != nil {
@@ -137,10 +137,21 @@ func (app *application) addPage(ctx context.Context, tripID, memberID int64, add
 		return view.AddPageData{}, errMemberNotFound
 	}
 	member := page.Members[i]
-	now, already := packing.SplitAdded(member.Items, added)
+	var tripItems []packing.Item
+	for _, m := range page.Members {
+		tripItems = append(tripItems, m.Items...)
+	}
+	visit := packing.KnownIDs(tripItems, added)
+	now, already := packing.SplitAdded(member.Items, visit)
+	people := len(page.Members)
+	link := func(i int) view.MemberLink {
+		m := page.Members[(i+people)%people]
+		return view.MemberLink{ID: m.ID, Name: m.Name}
+	}
 	return view.AddPageData{
 		Trip: page.Trip, Member: member, Suggestions: page.Suggestions,
-		Added: now, Already: already,
+		Visit: visit, Added: now, Already: already,
+		Previous: link(i - 1), Next: link(i + 1), Position: i + 1, People: people,
 	}, nil
 }
 
@@ -239,7 +250,17 @@ func (app *application) handleAddView(w http.ResponseWriter, r *http.Request) {
 		app.addPageFailed(w, r, err)
 		return
 	}
-	app.render(w, r, http.StatusOK, view.AddPage(data))
+	// One address answers with two things, so a cache must not hand the part of
+	// the page to a reload.
+	w.Header().Set("Vary", "HX-Request")
+	if !isHTMX(r) {
+		app.render(w, r, http.StatusOK, view.AddPage(data))
+		return
+	}
+	// An arrow's step. Replace, never push: the phone's back takes one step out
+	// however many people were stepped through.
+	w.Header().Set("HX-Replace-Url", view.AddURL(tripID, memberID, data.Visit...))
+	app.render(w, r, http.StatusOK, view.AddStep(data))
 }
 
 // handleAddItem adds an item from the add view. Success: htmx gets the fresh
@@ -287,16 +308,15 @@ func (app *application) handleAddItem(w http.ResponseWriter, r *http.Request) {
 		app.serverError(w, "create item", err)
 		return
 	}
-	// The ids kept so far (validated against this person's items) plus the new
-	// one, oldest first.
-	added = append(view.AddedIDs(data.Added), id)
+	// The visit's ids kept so far plus the new one, oldest first.
+	added = append(data.Visit, id)
 	// Reload so the lists hold the new item and anything the other parent added.
 	data, err = app.addPage(r.Context(), tripID, memberID, added)
 	if err != nil {
 		app.addPageFailed(w, r, err)
 		return
 	}
-	next := view.AddURL(tripID, memberID, view.AddedIDs(data.Added)...)
+	next := view.AddURL(tripID, memberID, data.Visit...)
 	if !isHTMX(r) {
 		http.Redirect(w, r, next, http.StatusSeeOther)
 		return
@@ -327,20 +347,21 @@ func (app *application) handleRemoveAdded(w http.ResponseWriter, r *http.Request
 		app.addPageFailed(w, r, err)
 		return
 	}
+	kept := data.Visit
 	if slices.ContainsFunc(data.Member.Items, func(it packing.Item) bool { return it.ID == itemID }) {
 		// Gone already (a double tap) is fine: the reply shows the list as it is.
 		if _, err := app.queries.DeleteItem(r.Context(), db.DeleteItemParams{ID: itemID, TripID: tripID}); err != nil && !errors.Is(err, sql.ErrNoRows) {
 			app.serverError(w, "delete item", err)
 			return
 		}
+		kept = slices.DeleteFunc(kept, func(id int64) bool { return id == itemID })
 	}
-	kept := slices.DeleteFunc(view.AddedIDs(data.Added), func(id int64) bool { return id == itemID })
 	data, err = app.addPage(r.Context(), tripID, memberID, kept)
 	if err != nil {
 		app.addPageFailed(w, r, err)
 		return
 	}
-	next := view.AddURL(tripID, memberID, view.AddedIDs(data.Added)...)
+	next := view.AddURL(tripID, memberID, data.Visit...)
 	if !isHTMX(r) {
 		http.Redirect(w, r, next, http.StatusSeeOther)
 		return
