@@ -10,10 +10,8 @@ import (
 // TripPage shows a trip and each family member's items. Each member is a
 // <section data-member="Name"> with an id for jumping back to it. With
 // page.Edit set, one row is an edit form and every other row is locked.
-// The header sticks to the top, and it has its own view-transition-name:
-// during the edit transition every named row is lifted above the page, and
-// without a name of its own the header would be drawn under the rows that
-// are scrolled behind it.
+// The header scrolls away with the page, jump links included; what stays at
+// the top is the name of the person whose list is on screen (MemberItemList).
 //
 // The packing button is a bar fixed to the bottom of the screen, outside
 // #trip-items, so opening, saving and cancelling a row leave it alone. The
@@ -30,7 +28,7 @@ import (
 // stays the member name.
 templ TripPage(page TripPageData) {
 	@Layout(page.Trip.Destination) {
-		<header class={ topBarClass } style={ transitionName("trip-header") }>
+		<header class={ barClass }>
 			<div class="flex min-h-16 items-center gap-1 py-2 pr-4 pl-1">
 				@backLink("/", "Back to trips")
 				<div class="min-w-0 grow">
@@ -63,8 +61,8 @@ templ ItemsChanged(page TripPageData, m MemberItems) {
 // packingBar opens the packing page and says how far packing has got. It steps
 // aside while a field has focus or a row is open: the rule is #packing-bar in
 // tailwind.css, which looks for data-editing on the open row. It has its own
-// view-transition-name for the same reason as the header: otherwise rows
-// sliding during the edit transition would be drawn over it.
+// view-transition-name: during the edit transition every named row is lifted
+// above the page, and without a name the bar would be drawn under them.
 templ packingBar(page TripPageData, oob bool) {
 	<div
 		id="packing-bar"
@@ -99,7 +97,7 @@ templ memberSection(tripID int64, m MemberItems, edit ItemEdit) {
 		id={ memberAnchor(m.ID) }
 		data-member={ m.Name }
 		style={ sectionTransition(memberAnchor(m.ID)) }
-		class={ sectionClass + " " + anchorClass }
+		class={ sectionClass }
 	>
 		@MemberItemList(tripID, m, edit)
 	</section>
@@ -109,13 +107,19 @@ templ memberSection(tripID int64, m MemberItems, edit ItemEdit) {
 // item is added or removed: the heading with its item count, the items and
 // any validation errors. The heading is inside so the count stays right, and
 // the count and the Add link to the add view are inside the <h2>, which tests
-// read as the member's heading. Without JavaScript the forms still work as
+// read as the member's heading. The <h2> stays at the top while the member's
+// list scrolls, with a transition name for the same reason as the packing bar.
+// Its bottom line is its own, not the list's, so it stays with it; a long name
+// is cut to one line, as itemAnchorClass counts on its height. Without JavaScript the forms still work as
 // plain posts with a redirect.
 templ MemberItemList(tripID int64, m MemberItems, edit ItemEdit) {
 	<div id={ itemListID(m.ID) }>
-		<h2 class="flex items-center justify-between gap-3 px-4 pt-3 pb-2.5 text-lg font-bold">
-			{ m.Name }
-			<span class="flex items-center gap-3">
+		<h2
+			style={ transitionName(memberAnchor(m.ID) + "-name") }
+			class={ fixedNameClass, "flex items-center justify-between gap-3 px-4 pt-3 pb-2.5 text-lg font-bold", templ.KV("border-b border-line", len(m.Items) > 0) }
+		>
+			<span class="truncate">{ m.Name }</span>
+			<span class="flex shrink-0 items-center gap-3">
 				<span
 					class="text-sm font-normal text-muted tabular-nums"
 				>{ FormatItemCount(len(m.Items)) }</span>
@@ -129,7 +133,7 @@ templ MemberItemList(tripID int64, m MemberItems, edit ItemEdit) {
 		if len(m.Items) == 0 {
 			<p class="px-4 pb-4 text-[15px] text-muted">No items yet.</p>
 		} else {
-			<ul class="divide-y divide-line border-t border-line">
+			<ul class="divide-y divide-line">
 				for _, it := range m.Items {
 					if it.ID == edit.ItemID {
 						@editItemRow(tripID, it, edit)
@@ -142,6 +146,12 @@ templ MemberItemList(tripID int64, m MemberItems, edit ItemEdit) {
 	</div>
 }
 
+// itemAnchorClass is on every row the page jumps to by its #id, so it lands
+// just below the person's fixed name instead of under it: the name row's 71px
+// plus a little room; change the two together. A jump to a person needs none,
+// since the name is the first thing in their section.
+const itemAnchorClass = "scroll-mt-20"
+
 // itemRow is an item with its quantity and remove button. The name and the
 // quantity are one button, so a tap anywhere on the row opens it for editing;
 // the dotted underline on the quantity is the hint that it can be tapped.
@@ -153,7 +163,7 @@ templ itemRow(tripID, memberID int64, it packing.Item, locked bool) {
 	<li
 		id={ itemAnchor(it.ID) }
 		style={ rowTransition(itemAnchor(it.ID)) }
-		class={ "flex min-h-14 items-stretch pr-1 " + anchorClass + lockedRow(locked) }
+		class={ "flex min-h-14 items-stretch pr-1 " + itemAnchorClass + lockedRow(locked) }
 	>
 		<form
 			method="get"
@@ -208,7 +218,7 @@ templ editItemRow(tripID int64, it packing.Item, edit ItemEdit) {
 		id={ itemAnchor(it.ID) }
 		data-editing
 		style={ rowTransition(itemAnchor(it.ID)) }
-		class={ editRowClass + " " + anchorClass }
+		class={ editRowClass + " " + itemAnchorClass }
 	>
 		<form
 			method="post"

@@ -8,8 +8,9 @@ import (
 )
 
 // BasicsPage lists each family member's basics, in the order a new trip gets
-// them. It reuses the trip page's layout: a sticky header with jump links, and
-// one <section data-member="Name"> card per member.
+// them. It is laid out like the trip page, except that its header with the jump
+// links stays at the top instead of each person's name (22/Q3). Each member is
+// one <section data-member="Name"> card.
 templ BasicsPage(members []MemberBasics, edit BasicEdit) {
 	@Layout("Basics") {
 		<header class={ topBarClass } style={ transitionName("trip-header") }>

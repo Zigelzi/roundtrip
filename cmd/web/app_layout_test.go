@@ -51,7 +51,7 @@ func TestInnerPagesHaveABackButton(t *testing.T) {
 
 	pages := []struct {
 		name, path, label, href string
-		sticky                  bool
+		inHeader                bool
 	}{
 		{"trip page", tripURLFor(tripID), "Back to trips", "/", true},
 		{"packing page", packURLFor(tripID), "Back to trip", tripURLFor(tripID), true},
@@ -61,7 +61,7 @@ func TestInnerPagesHaveABackButton(t *testing.T) {
 	for _, p := range pages {
 		t.Run(p.name, func(t *testing.T) {
 			body := get(t, app, p.path)
-			if p.sticky {
+			if p.inHeader {
 				body = pageHeader(t, body)
 			}
 			link := tagWith(t, body, `aria-label="`+p.label+`"`, "<a")

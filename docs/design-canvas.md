@@ -22,8 +22,7 @@ Each frame has an ID in its title on the canvas (`F1 Trips`), so "update F8" is 
 | F10 | Packing: all packed | `PackingDone.dc.html` | `pack_page.templ`: `doneNote`, `PackProgress` |
 | F11 | Design tokens | `Tokens.dc.html` | `cmd/web/tailwind.css`: `@theme`; sizes from `shared.templ` |
 | F12 | Add view | `AddView.dc.html` | `add_page.templ`: `AddPage`, `addHeader`, `AddLists` ("Added now" and "Already on the list"), `removeAddedForm` |
-| F13 | Idea: Add at end of list | `PackAddListEnd.dc.html` | chosen for I12, not built: `pack_page.templ` (`packMemberSection`) and the add view, clickable |
-| F17 | Idea: F13 + name replaces trip bar | `PackNameReplaces.dc.html` | chosen for I11, not built: F13 with the top bar scrolling away and the person's name sticky instead |
+| F13 | Idea: Add at end of list | `PackAddListEnd.dc.html` | chosen for I12, not built: `pack_page.templ` (`packMemberSection`) and the add view, clickable. Took over F17's header when I11 was built in 22 |
 
 Shared pieces (buttons, stepper, jump links, input) live in `shared.templ` and show up in several frames. When one changes, update every frame that draws it.
 

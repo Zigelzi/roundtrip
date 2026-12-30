@@ -276,7 +276,7 @@ func buttonTag(t *testing.T, body, label string) string {
 	return tagWith(t, body, `aria-label="`+label+`"`, "<button")
 }
 
-// pageHeader is the page's <header>, the sticky top bar.
+// pageHeader is the page's <header>, the top bar.
 func pageHeader(t *testing.T, body string) string {
 	t.Helper()
 	start, end := strings.Index(body, "<header"), strings.Index(body, "</header>")

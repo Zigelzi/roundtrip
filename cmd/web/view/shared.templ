@@ -49,8 +49,16 @@ const barClass = "-mx-4 -mt-4 border-b border-line bg-surface"
 // the keyboard open, every pixel it takes is a pixel less of the list.
 const topBarClass = "sticky top-0 z-10 " + barClass
 
-// anchorClass is on everything the page jumps to by its #id (a section, a
-// row), so it lands just below the sticky header instead of under it. It is
+// fixedNameClass keeps the name of the person whose list is on screen at the
+// top while that list scrolls, until the next person's name takes over (22).
+// It goes on an element whose parent spans the person's whole list, since a
+// sticky element never leaves its parent. It needs its own background and a
+// place above the rows: some rows are drawn on a layer of their own and would
+// otherwise show over it.
+const fixedNameClass = "sticky top-0 z-10 bg-surface"
+
+// anchorClass is on everything the basics page jumps to by its #id (a section,
+// a row), so it lands just below the sticky header instead of under it. It is
 // the header's height (about 117px: a 64px title row, 44px jump links and
 // their 8px gap) plus a little room; change the two together. The title and
 // dates are cut to one line each so that height stays fixed: a long

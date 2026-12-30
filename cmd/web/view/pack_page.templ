@@ -12,7 +12,7 @@ import "github.com/Zigelzi/roundtrip/internal/packing"
 // needs its prefix added there, or the fragment before it swallows it.
 templ PackPage(page PackPageData) {
 	@Layout("Packing · " + page.Trip.Destination) {
-		<header class={ topBarClass }>
+		<header class={ barClass }>
 			<div class="flex min-h-16 items-center gap-1 py-2 pr-4 pl-1">
 				@backLink(TripURL(page.Trip.ID), "Back to trip")
 				<div class="min-w-0 grow">
@@ -46,8 +46,8 @@ templ PackPage(page PackPageData) {
 
 // PackProgress is the top bar's meta line, how much of the list is in the
 // bag. It is swapped on every tap, so the "everything is packed" notes live
-// here too. It sits in the sticky header, so the notes are kept to a slim
-// line.
+// here too. It scrolls away with the top bar; what stays in view is each
+// person's name row (PackMemberHead).
 templ PackProgress(page PackPageData, oob bool) {
 	<div id="pack-progress" { oobAttrs(oob)... }>
 		<p class="truncate text-sm text-muted tabular-nums">{ packMeta(page) }</p>
@@ -192,20 +192,22 @@ templ packMemberSection(page PackPageData, m PackMember) {
 // their list is packed ("1 of 4 packed"), and the same green and amber bar as
 // the trip's, under the heading rather than in it, since tests and screen
 // readers take the <h2> as the heading. A tap swaps it for the member whose
-// item moved, and only theirs. A member with nothing planned shows no count and
+// item moved, and only theirs. The whole row stays at the top while their list
+// scrolls, so it is kept slim (about 48px): the bar is its bottom edge, and a
+// long name is cut to one line. A member with nothing planned shows no count and
 // no bar: their list already says "Nothing planned."
 templ PackMemberHead(m PackMember, oob bool) {
-	<div id={ packHeadID(m.ID) } { oobAttrs(oob)... } class="px-4 pt-4 pb-3">
-		<h2 class="flex items-baseline justify-between gap-3 text-lg font-bold">
-			{ m.Name }
+	<div id={ packHeadID(m.ID) } { oobAttrs(oob)... } class={ fixedNameClass }>
+		<h2 class="flex items-baseline justify-between gap-3 px-4 pt-2.5 pb-1.5 text-lg font-bold">
+			<span class="truncate">{ m.Name }</span>
 			if m.HasItems() {
 				<span
-					class="text-sm font-normal text-muted tabular-nums"
+					class="shrink-0 text-sm font-normal text-muted tabular-nums"
 				>{ FormatProgress(len(m.Packed), m.Total()) }</span>
 			}
 		</h2>
 		if m.HasItems() {
-			<div aria-hidden="true" class="mt-2.5 flex h-1.5 overflow-hidden rounded-[3px] bg-line">
+			<div aria-hidden="true" class="flex h-1 bg-line">
 				@barSegments(len(m.Packed), m.PreparedCount(), m.Total())
 			</div>
 		}
