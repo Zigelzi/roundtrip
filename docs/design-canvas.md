@@ -12,12 +12,12 @@ Each frame has an ID in its title on the canvas (`F1 Trips`), so "update F8" is 
 |---|---|---|---|
 | F1 | Trips | `Main.dc.html` | `cmd/web/view/index.templ`: `Index`, `tripRow` |
 | F2 | New trip | `NewTrip.dc.html` | `trip_new.templ`: `NewTrip`, the nights slider |
-| F3 | Trip page | `TripPlan.dc.html` | `trip_page.templ`: `TripPage`, `MemberItemList` (heading with Add), `packingBar` |
+| F3 | Trip page | `TripPlan.dc.html` | `trip_page.templ`: `TripPage`, `MemberItemList` (name row), `packingBar`, and `shared.templ`: `addRow` |
 | F4 | Packing, everyone | `Packing.dc.html` | `pack_page.templ`: `PackPage`, `FilterNav`, `PackedPart`, and `shared.templ`: `addRow` |
 | F5 | Basics, edit open | `Basics.dc.html` | `basics_page.templ`: `BasicsPage`, `editBasicRow` |
 | F6 | Empty: no trips | `TripsEmpty.dc.html` | `index.templ`: the "No trips yet" branch of `Index` |
 | F7 | Validation error | `NewTripError.dc.html` | `trip_new.templ` with `shared.templ`: `errorList` |
-| F8 | Trip page: edit open | `TripEdit.dc.html` | `trip_page.templ`: `editItemRow` |
+| F8 | Trip page: edit open | `TripEdit.dc.html` | `trip_page.templ`: `editItemRow`, and `shared.templ`: `addRow` (locked) |
 | F9 | Packing: one person | `PackingPerson.dc.html` | `pack_page.templ`: `filterLink` (active), `toPackRow` |
 | F10 | Packing: all packed | `PackingDone.dc.html` | `pack_page.templ`: `doneNote`, `PackProgress` |
 | F11 | Design tokens | `Tokens.dc.html` | `cmd/web/tailwind.css`: `@theme`; sizes from `shared.templ` |
