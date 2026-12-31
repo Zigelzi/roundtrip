@@ -31,7 +31,6 @@ A shortlist of problems and ideas, one short line each, under the step it belong
 ### Step 6 - Pack
 
 - [ ] The long list is tiring to review.
-- [ ] Things to pack turn up while gathering and packing, and each one means a trip to the plan page and back. The add view (I10) could open from the pack page too. Planned as I12.
 - [ ] Other parent views stale list of packed items and thinks something isn't packed and then gets surprised that everything in that category is packed when they pack something (fresh data is fetched).
 
 ### After the trip
@@ -47,15 +46,14 @@ A shortlist of problems and ideas, one short line each, under the step it belong
 
 The number of items grows with every activity and trip. What limits the app is our attention on a phone screen, not the data. Milestone 05 made long lists easier to move through. Beyond that, the lever is showing fewer things that need attention, not showing more of them.
 
-Ideas are numbered `I1`, `I2`, ... and the numbers are stable (never renumber; a dropped idea keeps its number and says so). Not decided or scheduled unless marked. Only open ideas are listed here: once a milestone builds an idea, it moves to [`archive/product-notes.md`](archive/product-notes.md) (I1, I7, I8, I9, I10 and I11 are there). A new idea takes the next number free across both files.
+Ideas are numbered `I1`, `I2`, ... and the numbers are stable (never renumber; a dropped idea keeps its number and says so). Not decided or scheduled unless marked. Only open ideas are listed here: once a milestone builds an idea, it moves to [`archive/product-notes.md`](archive/product-notes.md) (I1 and I7 to I12 are there). A new idea takes the next number free across both files.
 
 - **I2 Post-trip review by exception.** Assume everything was useful and only ask "what did you not use?" and "what was missing?". This keeps the review to a couple of minutes, and it is what shrinks the list over time instead of only growing it. Its answers adjust the basics (step 1), so it needed I1 first.
 - **I3 Kits.** One row that stands for a set of things packed together (toiletry bag, nappy bag), checked when the kit is restocked rather than on every trip. We already keep some kits, but not everything is in one. Changes what an item is, so it is a larger change.
 - **I4 Group by where things are gathered.** Order a list by where in the house things are picked up (bathroom, wardrobe, storage room), as grocery apps order by store aisle, rather than by category. Serves step 4. Weigh against categories (I6): categories help check, locations help gather.
 - **I5 Essentials check.** A short "don't leave without" list (ID, medicine, chargers) kept apart from the bulk. Low priority, since we rarely forget things.
 - **I6 Categories as lists within the list.** Group each person's items into categories (outdoor, hygiene, sports, general), as the old Notion page did, so a whole category can be checked as packed and correct in one go. Fewer things to review at once, which helps steps 1 and 3. Wanted since milestone 04. Open questions from the 2026-10-11 codebase audit: a fixed list or editable by the parents; is the packed part grouped too; can a whole category be packed in one tap; what category existing items and basics get.
-- **I12 Add from the packing page.** An "Add an item" row at the end of each person's list opens the add view (canvas F13, chosen over the person's heading, which starts at the top while the new item lands at the end, and the top bar, which does not know the person in the Everyone view). Decided 2026-12-30: the parent stays on the add view until Done; Done returns to the packing page at the new item; if they stepped to another person, Done shows that person's list. Serves step 6. **Second.**
-- **I13 Add at the end of the list on the trip page.** The same row as I12 on the trip page, replacing the heading's Add button, so adding works the same way on both pages (decided 2026-12-30). Serves step 3. **Third.**
+- **I13 Add at the end of the list on the trip page.** The same row as I12 on the trip page, replacing the heading's Add button, so adding works the same way on both pages (decided 2026-12-30). Serves step 3. **Next.**
 
 ## Direction after milestone 18 (2026-12-21)
 
@@ -66,7 +64,7 @@ Three objectives, in Human-PM's priority order. Not milestones yet: each becomes
    - Outside the home matters less: packing on the way back and planning a trip away from home are real but rare.
    - Direction: users and login, and a public deploy on the Pi, for example `roundtrip.tiumo.fi` next to go-tiimit. Milestone 18's hard rule applies: no nginx route to Roundtrip before login works ([18/R14](milestones/18-pi-deploy.md)). go-tiimit's login (username and password, invite links, first user from settings) can be ported rather than designed anew.
    - 2026-12-21: go-tiimit at `tiumo.fi` has not shown the same timeouts when switching access point, so the public domain likely fixes the drops at home too. Unconfirmed cause: the upstairs access point may hand out a different address range, which the Pi's firewall (home network only, 18/R1) would block. Tailscale is ruled out by Human-PM.
-2. **Make planning and packing smoother.** The observations from the 6-day trip (2026-12-21) are filed under steps 1, 2, 3 and 6 [above](#observations-per-step). Likely three milestones, in order of how quickly each gives feedback: quick adding on the plan page (step 3; built in milestones 19 to 21, I10), adding from the pack page (step 6; planned 2026-12-30 as I11, I12 and I13, in that order; I11 built in 22), activities (step 2).
+2. **Make planning and packing smoother.** The observations from the 6-day trip (2026-12-21) are filed under steps 1, 2, 3 and 6 [above](#observations-per-step). Likely three milestones, in order of how quickly each gives feedback: quick adding on the plan page (step 3; built in milestones 19 to 21, I10), adding from the pack page (step 6; planned 2026-12-30 as I11, I12 and I13, in that order; I11 built in 22, I12 in 23), activities (step 2).
 3. **Release to a few friends as internal testers.** Needs a basic onboarding flow: (1) admin invites a user, (2) the user creates an account, (3) sets up their family members, (4) sets up the basics and activity templates, (5) creates the first trip (value moment 1), (6) packs it (value moment 2, the primary one). The least important of the three, but required before opening the app to anyone else. It is the multi-family milestone that `CLAUDE.md` says must exist before family ids or per-family data are built.
 
 Order decided 2026-12-21: the two small improvements (quick adding on the plan page, then adding from the pack page) come first, then objective 1 (login and the public domain), then activities, then objective 3.

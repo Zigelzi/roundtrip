@@ -18,8 +18,8 @@ import (
 // AddPage is the add view for one person: a page of its own, so the trip page
 // does not scroll after each add. It is the part a step swaps (addView), then
 // the script, which stays put: a swapped script would add its listener again on
-// every step. It has no packing bar. Done is a plain
-// link to the person's section on the trip page, so the phone's back after Done
+// every step. It has no packing bar. Done is a plain link to the person's
+// section on the page the visit started from, so the phone's back after Done
 // reopens this page; the pageshow script reloads it then, so its list is
 // current (milestone 19, S10).
 func AddPage(data AddPageData) templ.Component {
@@ -176,9 +176,9 @@ func addView(data AddPageData) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var7 string
-		templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(addItemURL(data.Trip.ID, data.Member.ID) + addedQuery(data.Visit))).ResolveURL(ctx)
+		templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(addItemURL(data.Trip.ID, data.Member.ID) + data.VisitQuery())).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/add_page.templ`, Line: 54, Col: 93}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/add_page.templ`, Line: 54, Col: 88}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
 		if templ_7745c5c3_Err != nil {
@@ -471,9 +471,9 @@ func addHeader(data AddPageData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var22 string
-			templ_7745c5c3_Var22, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(MemberURL(data.Trip.ID, data.Member.ID))).ResolveURL(ctx)
+			templ_7745c5c3_Var22, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(data.DoneURL())).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/add_page.templ`, Line: 105, Col: 67}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/add_page.templ`, Line: 105, Col: 42}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var22)
 			if templ_7745c5c3_Err != nil {
@@ -598,7 +598,7 @@ func addHeader(data AddPageData) templ.Component {
 }
 
 // stepArrow is a link to another person's add view. Its href carries the
-// visit's ids, for use without JavaScript. With htmx the server reads them from
+// visit's query, for use without JavaScript. With htmx the server reads it from
 // the page's current address instead, since an add leaves the arrows as drawn.
 func stepArrow(data AddPageData, to MemberLink, direction string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -627,9 +627,9 @@ func stepArrow(data AddPageData, to MemberLink, direction string) templ.Componen
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var30 string
-			templ_7745c5c3_Var30, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(AddURL(data.Trip.ID, to.ID, data.Visit...))).ResolveURL(ctx)
+			templ_7745c5c3_Var30, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(AddURL(data.Trip.ID, to.ID) + data.VisitQuery())).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/add_page.templ`, Line: 127, Col: 66}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/add_page.templ`, Line: 127, Col: 71}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var30)
 			if templ_7745c5c3_Err != nil {
@@ -873,7 +873,7 @@ func AddLists(data AddPageData) templ.Component {
 
 // removeAddedForm is the ✕ of a row in "Added now" (Q4): a form post, so
 // opening a page never removes anything (20/R6). Without JavaScript its
-// address carries the visit's ids, so the add view comes back with the rest.
+// address carries the visit's query, so the add view comes back with the rest.
 // With htmx the lists are swapped and the cursor goes back to the name field,
 // since a remove is usually a typo to retype (20/R2); the listener sits on
 // the form itself, so it runs though the swap has taken the form out.
@@ -903,9 +903,9 @@ func removeAddedForm(data AddPageData, it packing.Item) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var44 string
-		templ_7745c5c3_Var44, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(removeAddedURL(data.Trip.ID, data.Member.ID, it.ID) + addedQuery(data.Visit))).ResolveURL(ctx)
+		templ_7745c5c3_Var44, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(removeAddedURL(data.Trip.ID, data.Member.ID, it.ID) + data.VisitQuery())).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/add_page.templ`, Line: 178, Col: 102}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/add_page.templ`, Line: 178, Col: 97}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var44)
 		if templ_7745c5c3_Err != nil {

@@ -9,8 +9,8 @@ import (
 // AddPage is the add view for one person: a page of its own, so the trip page
 // does not scroll after each add. It is the part a step swaps (addView), then
 // the script, which stays put: a swapped script would add its listener again on
-// every step. It has no packing bar. Done is a plain
-// link to the person's section on the trip page, so the phone's back after Done
+// every step. It has no packing bar. Done is a plain link to the person's
+// section on the page the visit started from, so the phone's back after Done
 // reopens this page; the pageshow script reloads it then, so its list is
 // current (milestone 19, S10).
 templ AddPage(data AddPageData) {
@@ -51,7 +51,7 @@ templ addView(data AddPageData) {
 		<div class={ sectionClass + " mt-2" }>
 			<form
 				method="post"
-				action={ templ.SafeURL(addItemURL(data.Trip.ID, data.Member.ID) + addedQuery(data.Visit)) }
+				action={ templ.SafeURL(addItemURL(data.Trip.ID, data.Member.ID) + data.VisitQuery()) }
 				hx-post={ addItemURL(data.Trip.ID, data.Member.ID) }
 				hx-target={ "#" + addListsID }
 				hx-swap="outerHTML"
@@ -102,7 +102,7 @@ templ addHeader(data AddPageData) {
 	<header class={ topBarClass } style={ transitionName("add-header") }>
 		<div class="flex items-center justify-between gap-2 pt-2 pr-2 pl-4">
 			<p class="text-sm text-muted">Adding items</p>
-			<a href={ templ.SafeURL(MemberURL(data.Trip.ID, data.Member.ID)) } class={ secondaryButtonClass }>Done</a>
+			<a href={ templ.SafeURL(data.DoneURL()) } class={ secondaryButtonClass }>Done</a>
 		</div>
 		<div class="mt-3 flex items-center gap-2 px-2 pb-2">
 			@stepArrow(data, data.Previous, "Previous") {
@@ -120,11 +120,11 @@ templ addHeader(data AddPageData) {
 }
 
 // stepArrow is a link to another person's add view. Its href carries the
-// visit's ids, for use without JavaScript. With htmx the server reads them from
+// visit's query, for use without JavaScript. With htmx the server reads it from
 // the page's current address instead, since an add leaves the arrows as drawn.
 templ stepArrow(data AddPageData, to MemberLink, direction string) {
 	<a
-		href={ templ.SafeURL(AddURL(data.Trip.ID, to.ID, data.Visit...)) }
+		href={ templ.SafeURL(AddURL(data.Trip.ID, to.ID) + data.VisitQuery()) }
 		hx-get={ AddURL(data.Trip.ID, to.ID) }
 		hx-target="#add-view"
 		hx-swap="outerHTML show:window:top"
@@ -164,7 +164,7 @@ templ AddLists(data AddPageData) {
 
 // removeAddedForm is the ✕ of a row in "Added now" (Q4): a form post, so
 // opening a page never removes anything (20/R6). Without JavaScript its
-// address carries the visit's ids, so the add view comes back with the rest.
+// address carries the visit's query, so the add view comes back with the rest.
 // With htmx the lists are swapped and the cursor goes back to the name field,
 // since a remove is usually a typo to retype (20/R2); the listener sits on
 // the form itself, so it runs though the swap has taken the form out.
@@ -175,7 +175,7 @@ templ AddLists(data AddPageData) {
 templ removeAddedForm(data AddPageData, it packing.Item) {
 	<form
 		method="post"
-		action={ templ.SafeURL(removeAddedURL(data.Trip.ID, data.Member.ID, it.ID) + addedQuery(data.Visit)) }
+		action={ templ.SafeURL(removeAddedURL(data.Trip.ID, data.Member.ID, it.ID) + data.VisitQuery()) }
 		hx-post={ removeAddedURL(data.Trip.ID, data.Member.ID, it.ID) }
 		hx-sync="#add-view:drop"
 		hx-target={ "#" + addListsID }

@@ -170,8 +170,10 @@ type AddPageData struct {
 	Trip        trips.Trip
 	Member      MemberItems
 	Suggestions []string
+	// From is the page the visit started from, where Done goes back to.
+	From AddOrigin
 	// Visit is the ids of the items added during this visit for anyone on the
-	// trip, oldest first. Every address the add view writes carries them.
+	// trip, oldest first.
 	Visit []int64
 	// Added is what this visit added for this person, newest first: the items
 	// "Added now" lists. They are also in Member.Items (the duplicate check
@@ -186,6 +188,49 @@ type AddPageData struct {
 	// Position is this person's place among People, counting from 1.
 	Position int
 	People   int
+}
+
+// AddOrigin is the page a visit to the add view started from, as ?from= in its
+// address. It is one of the values below, never an address, so a crafted link
+// cannot make Done lead to another site.
+type AddOrigin string
+
+const (
+	FromTrip AddOrigin = ""
+	FromPack AddOrigin = "pack"
+	// FromPackPerson is the packing page narrowed to one person. Who that was is
+	// not kept: Done narrows it to the person the add view then shows.
+	FromPackPerson AddOrigin = "pack-person"
+)
+
+// ParseAddOrigin reads ?from=. Anything unknown means the trip page.
+func ParseAddOrigin(s string) AddOrigin {
+	switch from := AddOrigin(s); from {
+	case FromPack, FromPackPerson:
+		return from
+	default:
+		return FromTrip
+	}
+}
+
+// VisitQuery is what the add view remembers about the visit. Every address the
+// add view writes ends with it.
+func (d AddPageData) VisitQuery() string {
+	return visitQuery(d.From, d.Visit...)
+}
+
+// DoneURL is the section of the person shown, on the page the visit started
+// from.
+func (d AddPageData) DoneURL() string {
+	section := "#" + memberAnchor(d.Member.ID)
+	switch d.From {
+	case FromPack:
+		return PackURL(d.Trip.ID) + section
+	case FromPackPerson:
+		return packMemberURL(d.Trip.ID, d.Member.ID) + section
+	default:
+		return MemberURL(d.Trip.ID, d.Member.ID)
+	}
 }
 
 // MemberItems is one family member's section: their items, and the add form's
@@ -219,7 +264,8 @@ func tripLinks(members []MemberItems) []MemberLink {
 	return links
 }
 
-// memberAnchor is the id of a member's section on the trip and basics pages.
+// memberAnchor is the id of a member's section on the trip, packing and basics
+// pages.
 func memberAnchor(id int64) string {
 	return fmt.Sprintf("member-%d", id)
 }
@@ -240,28 +286,36 @@ func addItemURL(tripID, memberID int64) string {
 	return fmt.Sprintf("/trips/%d/members/%d/items", tripID, memberID)
 }
 
-// AddURL is a person's add view. The ids of the items added during the visit
-// ride in its address as ?added=3,7, oldest first (milestone 20).
-func AddURL(tripID, memberID int64, added ...int64) string {
-	u := fmt.Sprintf("/trips/%d/members/%d/add", tripID, memberID)
-	if len(added) == 0 {
-		return u
+// AddURL is a person's add view, without what it remembers about the visit
+// (visitQuery).
+func AddURL(tripID, memberID int64) string {
+	return fmt.Sprintf("/trips/%d/members/%d/add", tripID, memberID)
+}
+
+// visitQuery is the query of the add view's address, such as
+// ?from=pack&added=3,7: the page the visit started from, and the ids of the
+// items added during it, oldest first. It is empty for a visit from the trip
+// page that has added nothing.
+func visitQuery(from AddOrigin, added ...int64) string {
+	var parts []string
+	if from != FromTrip {
+		parts = append(parts, "from="+string(from))
 	}
-	ids := make([]string, len(added))
-	for i, id := range added {
-		ids[i] = strconv.FormatInt(id, 10)
+	if len(added) > 0 {
+		ids := make([]string, len(added))
+		for i, id := range added {
+			ids[i] = strconv.FormatInt(id, 10)
+		}
+		parts = append(parts, "added="+strings.Join(ids, ","))
 	}
-	return u + "?added=" + strings.Join(ids, ",")
+	if len(parts) == 0 {
+		return ""
+	}
+	return "?" + strings.Join(parts, "&")
 }
 
 // addListsID is the id of the container holding both lists of the add view.
 const addListsID = "add-lists"
-
-// addedQuery is the ?added=... a plain post of the add view goes to, so it
-// knows what the visit has added; empty when nothing has been.
-func addedQuery(ids []int64) string {
-	return strings.TrimPrefix(AddURL(0, 0, ids...), AddURL(0, 0))
-}
 
 // removeAddedURL is where a row of "Added now" posts to remove its item: under
 // the person, so only their items on this trip can go that way (20/R5).

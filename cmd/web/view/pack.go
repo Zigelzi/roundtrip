@@ -130,6 +130,16 @@ func packMemberURL(tripID, memberID int64) string {
 	return fmt.Sprintf("%s?member=%d", PackURL(tripID), memberID)
 }
 
+// packAddURL is a person's add view, opened from the packing page. It carries
+// whether the page was narrowed, so Done comes back to the same kind of page.
+func packAddURL(tripID, memberID, filter int64) string {
+	from := FromPack
+	if filter != 0 {
+		from = FromPackPerson
+	}
+	return AddURL(tripID, memberID) + visitQuery(from)
+}
+
 // prepareItemURL, packItemURL, unpackItemURL and unprepareItemURL carry the
 // narrowing, so a tap comes back with the same slice of the page the parent
 // is looking at.

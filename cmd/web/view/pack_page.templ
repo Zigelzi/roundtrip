@@ -3,9 +3,10 @@ package view
 import "github.com/Zigelzi/roundtrip/internal/packing"
 
 // PackPage is the screen used while standing at the bag. It reuses the trip
-// page's <section data-member="Name"> contract, but carries no add form and
-// no remove button: packing must not be one mis-tap away from deleting an
-// item.
+// page's <section data-member="Name"> contract, but carries no remove button:
+// packing must not be one mis-tap away from deleting an item. Adding opens the
+// add view. The pageshow script reloads a page the phone's back restored as it
+// was left, so it shows what was added meanwhile.
 //
 // Tests cut an htmx reply into its swap targets by their ids, using the id
 // prefixes listed in packFragment (pack_toggle_test.go). A new swap target
@@ -41,6 +42,9 @@ templ PackPage(page PackPageData) {
 				}
 			</div>
 		}
+		<script>
+			window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
+		</script>
 	}
 }
 
@@ -178,14 +182,32 @@ const filterPillClass = "flex min-h-14 min-w-0 flex-col items-center justify-cen
 	"rounded-control border px-2 text-center text-[15px] leading-5 font-semibold"
 
 	// packMemberSection is one member's heading, their packed part right under it,
-	// and then their things still to pack. The packed part comes first so "is it in
-	// the bag?" is answered without scrolling past the list.
+	// then their things still to pack, and a row for adding one. The packed part
+	// comes first so "is it in the bag?" is answered without scrolling past the
+	// list. Its id is where the add view's Done lands.
 templ packMemberSection(page PackPageData, m PackMember) {
-	<section data-member={ m.Name } class={ sectionClass }>
+	<section id={ memberAnchor(m.ID) } data-member={ m.Name } class={ sectionClass }>
 		@PackMemberHead(m, false)
 		@PackedPart(page, m, false)
 		@PackMemberList(page, m)
+		@packAddRow(page, m)
 	</section>
+}
+
+// packAddRow opens the add view for the member, at the end of their list, where
+// a new item lands. It is outside the list a tap swaps, so it stays on the page.
+// The plus takes the width of an item row's mark, so the texts line up.
+templ packAddRow(page PackPageData, m PackMember) {
+	<a
+		href={ templ.SafeURL(packAddURL(page.Trip.ID, m.ID, page.Filter)) }
+		aria-label={ "Add an item for " + m.Name }
+		class="flex min-h-14 items-center gap-3 border-t border-line px-4 py-1 font-semibold text-primary active:bg-primary-soft"
+	>
+		<span class="flex w-7 shrink-0 justify-center">
+			@iconPlus()
+		</span>
+		Add an item
+	</a>
 }
 
 // PackMemberHead is a member's heading and their bar: the name, how much of

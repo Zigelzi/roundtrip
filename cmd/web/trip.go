@@ -124,10 +124,11 @@ var errMemberNotFound = errors.New("family member not found")
 // them. Every family member has a section on every trip page, so the member is
 // looked up there. The page also holds their items for the duplicate check.
 //
-// added is the ids the add view's address carries for the whole visit. Ids that
-// are on no item of this trip, and repeats, drop out here; the returned Visit
-// holds what is left, and Added the part of it that is this person's.
-func (app *application) addPage(ctx context.Context, tripID, memberID int64, added []int64) (view.AddPageData, error) {
+// from and added are what the add view's address carries for the whole visit:
+// the page it started from, and the ids of the items added. Ids that are on no
+// item of this trip, and repeats, drop out here; the returned Visit holds what
+// is left, and Added the part of it that is this person's.
+func (app *application) addPage(ctx context.Context, tripID, memberID int64, from view.AddOrigin, added []int64) (view.AddPageData, error) {
 	page, err := app.tripPage(ctx, tripID, view.ItemEdit{})
 	if err != nil {
 		return view.AddPageData{}, err
@@ -150,16 +151,17 @@ func (app *application) addPage(ctx context.Context, tripID, memberID int64, add
 	}
 	return view.AddPageData{
 		Trip: page.Trip, Member: member, Suggestions: page.Suggestions,
-		Visit: visit, Added: now, Already: already,
+		From: from, Visit: visit, Added: now, Already: already,
 		Previous: link(i - 1), Next: link(i + 1), Position: i + 1, People: people,
 	}, nil
 }
 
-// addedIDs is the ids of the items added during this visit, as the request's
-// address carries them. An htmx post goes to a fixed address, which goes stale
-// after the first add, so it reads the page's current address (the
-// HX-Current-URL header) instead (20/R7); a plain post reads its own query.
-func addedIDs(r *http.Request) []int64 {
+// addVisit is what the request's address remembers about the visit to the add
+// view: the page it started from, and the ids of the items added. An htmx post
+// goes to a fixed address, which goes stale after the first add, so it reads
+// the page's current address (the HX-Current-URL header) instead (20/R7); a
+// plain post reads its own query.
+func addVisit(r *http.Request) (from view.AddOrigin, added []int64) {
 	query := r.URL.Query()
 	if isHTMX(r) {
 		query = nil
@@ -167,7 +169,7 @@ func addedIDs(r *http.Request) []int64 {
 			query = cur.Query()
 		}
 	}
-	return parseItemIDs(query.Get("added"))
+	return view.ParseAddOrigin(query.Get("from")), parseItemIDs(query.Get("added"))
 }
 
 // maxAddedIDs caps how many ids parseItemIDs reads. A visit adds a few dozen
@@ -245,7 +247,8 @@ func (app *application) handleAddView(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	data, err := app.addPage(r.Context(), tripID, memberID, addedIDs(r))
+	from, added := addVisit(r)
+	data, err := app.addPage(r.Context(), tripID, memberID, from, added)
 	if err != nil {
 		app.addPageFailed(w, r, err)
 		return
@@ -259,7 +262,7 @@ func (app *application) handleAddView(w http.ResponseWriter, r *http.Request) {
 	}
 	// An arrow's step. Replace, never push: the phone's back takes one step out
 	// however many people were stepped through.
-	w.Header().Set("HX-Replace-Url", view.AddURL(tripID, memberID, data.Visit...))
+	w.Header().Set("HX-Replace-Url", view.AddURL(tripID, memberID)+data.VisitQuery())
 	app.render(w, r, http.StatusOK, view.AddStep(data))
 }
 
@@ -273,8 +276,8 @@ func (app *application) handleAddItem(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	added := addedIDs(r)
-	data, err := app.addPage(r.Context(), tripID, memberID, added)
+	from, added := addVisit(r)
+	data, err := app.addPage(r.Context(), tripID, memberID, from, added)
 	if err != nil {
 		app.addPageFailed(w, r, err)
 		return
@@ -311,12 +314,12 @@ func (app *application) handleAddItem(w http.ResponseWriter, r *http.Request) {
 	// The visit's ids kept so far plus the new one, oldest first.
 	added = append(data.Visit, id)
 	// Reload so the lists hold the new item and anything the other parent added.
-	data, err = app.addPage(r.Context(), tripID, memberID, added)
+	data, err = app.addPage(r.Context(), tripID, memberID, from, added)
 	if err != nil {
 		app.addPageFailed(w, r, err)
 		return
 	}
-	next := view.AddURL(tripID, memberID, data.Visit...)
+	next := view.AddURL(tripID, memberID) + data.VisitQuery()
 	if !isHTMX(r) {
 		http.Redirect(w, r, next, http.StatusSeeOther)
 		return
@@ -342,7 +345,8 @@ func (app *application) handleRemoveAdded(w http.ResponseWriter, r *http.Request
 		app.itemNotFound(w, r)
 		return
 	}
-	data, err := app.addPage(r.Context(), tripID, memberID, addedIDs(r))
+	from, added := addVisit(r)
+	data, err := app.addPage(r.Context(), tripID, memberID, from, added)
 	if err != nil {
 		app.addPageFailed(w, r, err)
 		return
@@ -356,12 +360,12 @@ func (app *application) handleRemoveAdded(w http.ResponseWriter, r *http.Request
 		}
 		kept = slices.DeleteFunc(kept, func(id int64) bool { return id == itemID })
 	}
-	data, err = app.addPage(r.Context(), tripID, memberID, kept)
+	data, err = app.addPage(r.Context(), tripID, memberID, from, kept)
 	if err != nil {
 		app.addPageFailed(w, r, err)
 		return
 	}
-	next := view.AddURL(tripID, memberID, data.Visit...)
+	next := view.AddURL(tripID, memberID) + data.VisitQuery()
 	if !isHTMX(r) {
 		http.Redirect(w, r, next, http.StatusSeeOther)
 		return
