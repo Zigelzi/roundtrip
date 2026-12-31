@@ -49,11 +49,10 @@ func TestAddViewOpensForAPerson(t *testing.T) {
 	insertItem(t, database, tripID, "Parent 1", "Hat", 1)
 	parent := memberID(t, database, "Parent 1")
 
-	// The trip page's Add sits in Parent 1's heading and opens the view.
+	// The trip page's add row ends Parent 1's list and opens the view (24).
 	trip := get(t, app, tripURLFor(tripID))
-	heading := memberHeading(t, memberSection(t, trip, "Parent 1"))
-	if want := `href="` + addViewURLFor(tripID, parent) + `"`; !strings.Contains(heading, want) {
-		t.Errorf("Parent 1's heading has no Add link to %s:\n%s", addViewURLFor(tripID, parent), heading)
+	if got, want := attr(t, addRow(t, trip, "Parent 1"), "href"), addViewURLFor(tripID, parent); got != want {
+		t.Errorf("Parent 1's add row goes to %s, want %s", got, want)
 	}
 
 	body := get(t, app, addViewURLFor(tripID, parent))

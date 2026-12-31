@@ -24,7 +24,8 @@ import (
 //   - Done goes to the section of the person shown, on the page the visit
 //     started from.
 
-// addRow is the opening tag of a person's "Add an item" link on the packing page.
+// addRow is the opening tag of a person's "Add an item" link, on the packing page
+// or the trip page.
 func addRow(t *testing.T, body, member string) string {
 	t.Helper()
 	return tagWith(t, memberSection(t, body, member), `aria-label="Add an item for `+member+`"`, "<a")

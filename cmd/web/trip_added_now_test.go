@@ -219,16 +219,15 @@ func TestAddedNowSurvivesReload(t *testing.T) {
 }
 
 // S4: Opening the view again from the trip page starts afresh. The trip
-// page's Add links to the add view without ids (19/S1 checks the link).
+// page's add row links to the add view without ids (19/S1 checks the link).
 func TestAddedNowStartsAfreshFromTheTripPage(t *testing.T) {
 	app, database := newTestApp(t)
 	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)
 	parent := memberID(t, database, "Parent 1")
 	addInPlace(t, app, tripID, parent, addViewURLFor(tripID, parent), "Towel", "1")
 
-	heading := memberHeading(t, memberSection(t, get(t, app, tripURLFor(tripID)), "Parent 1"))
-	if strings.Contains(heading, "added=") {
-		t.Errorf("the trip page's Add carries ids, want a fresh visit: %s", heading)
+	if row := addRow(t, get(t, app, tripURLFor(tripID)), "Parent 1"); strings.Contains(row, "added=") {
+		t.Errorf("the trip page's add row carries ids, want a fresh visit: %s", row)
 	}
 	body := get(t, app, addViewURLFor(tripID, parent))
 	assertNoAddedNow(t, body)

@@ -20,8 +20,8 @@ import (
 //     aria-label="New quantity for NAME" named "quantity", in a form that
 //     posts to /trips/TRIP/items/ITEM, a Save button and a Cancel
 //     link back to the plain trip page at that row (#item-ITEM). Every
-//     other row's Change and Remove buttons are disabled; the add forms are
-//     not.
+//     other row's Change and Remove buttons are disabled, and so are the add
+//     rows (24).
 //   - Saving without htmx redirects (303) back to the trip page.
 
 func quantityURL(tripID, itemID int64) string {
@@ -166,12 +166,7 @@ func TestOnlyOneItemIsEditedAtATime(t *testing.T) {
 			t.Errorf("%q is not disabled while another row is edited: %s", c.label, tag)
 		}
 	}
-	// Adding a new item still works (T2): since milestone 19 that is the Add
-	// link in Parent 2's heading, which opens the add view and leaves the open
-	// row unsaved (19/R9).
-	if want := fmt.Sprintf(`href="/trips/%d/members/%d/add"`, tripID, memberID(t, database, "Parent 2")); !strings.Contains(memberHeading(t, p2), want) {
-		t.Errorf("Parent 2's heading has no Add link while a row is edited")
-	}
+	// The add rows are locked too, since 24 (trip_add_row_test.go).
 	// Cancel goes back to the plain trip page (no ?edit), at the same row.
 	if !strings.Contains(p1, fmt.Sprintf(`href="%s#item-%d"`, tripURLFor(tripID), underwear)) || !strings.Contains(p1, "Cancel") {
 		t.Errorf("edit row has no Cancel link back to the trip page")

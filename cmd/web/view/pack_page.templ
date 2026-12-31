@@ -190,24 +190,8 @@ templ packMemberSection(page PackPageData, m PackMember) {
 		@PackMemberHead(m, false)
 		@PackedPart(page, m, false)
 		@PackMemberList(page, m)
-		@packAddRow(page, m)
+		@addRow(packAddURL(page.Trip.ID, m.ID, page.Filter), m.Name, false)
 	</section>
-}
-
-// packAddRow opens the add view for the member, at the end of their list, where
-// a new item lands. It is outside the list a tap swaps, so it stays on the page.
-// The plus takes the width of an item row's mark, so the texts line up.
-templ packAddRow(page PackPageData, m PackMember) {
-	<a
-		href={ templ.SafeURL(packAddURL(page.Trip.ID, m.ID, page.Filter)) }
-		aria-label={ "Add an item for " + m.Name }
-		class="flex min-h-14 items-center gap-3 border-t border-line px-4 py-1 font-semibold text-primary active:bg-primary-soft"
-	>
-		<span class="flex w-7 shrink-0 justify-center">
-			@iconPlus()
-		</span>
-		Add an item
-	</a>
 }
 
 // PackMemberHead is a member's heading and their bar: the name, how much of

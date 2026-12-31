@@ -82,8 +82,8 @@ func TestNameStaysInViewAfterPackingAnItem(t *testing.T) {
 }
 
 // S5 and S6: every person's name on the trip page stays at the top, with
-// their count and an Add button that opens the add view for that person, and
-// the top bar does not.
+// their count, and the top bar does not. 24/S4: adding is at the end of the
+// list, so the name row holds no link or button.
 func TestNamesStayInViewWhilePlanning(t *testing.T) {
 	app, database := newTestApp(t)
 	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)
@@ -98,14 +98,15 @@ func TestNamesStayInViewWhilePlanning(t *testing.T) {
 		if !strings.Contains(heading, " item") {
 			t.Errorf("%s: the name row has no item count:\n%s", name, heading)
 		}
-		if want := `href="` + addViewURLFor(tripID, memberID(t, database, name)) + `"`; !strings.Contains(heading, want) {
-			t.Errorf("%s: the name row's Add does not go to %s:\n%s", name, want, heading)
+		if strings.Contains(heading, "<a") || strings.Contains(heading, "<button") {
+			t.Errorf("%s: the name row still has something to tap:\n%s", name, heading)
 		}
 	}
 }
 
 // S7 and S9: a jump to a person puts their name at the very top, and a jump
-// to an item leaves room for the name above it.
+// to an item leaves room for the name above it (56px for a row of about 48px,
+// 24/S6).
 func TestJumpsOnTheTripPageLeaveRoomForTheName(t *testing.T) {
 	app, database := newTestApp(t)
 	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)
@@ -118,7 +119,7 @@ func TestJumpsOnTheTripPageLeaveRoomForTheName(t *testing.T) {
 			t.Errorf("%s: a jump to Parent 1 leaves a gap above the name: %s", path, section)
 		}
 		row := tagWith(t, body, fmt.Sprintf(`id="item-%d"`, socks), "<li")
-		if !hasClass(t, row, "scroll-mt-20") {
+		if !hasClass(t, row, "scroll-mt-14") {
 			t.Errorf("%s: a jump to an item leaves no room for the name: %s", path, row)
 		}
 	}
