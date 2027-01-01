@@ -217,8 +217,9 @@ func sectionTransition(name string) templ.SafeCSS {
 }
 
 // addRow ends a person's list on the trip and packing pages, where a new item
-// lands, and opens the add view at url. The plus takes the width of a packing
-// row's mark, so the texts line up there. While locked (an item is open for
+// lands, and opens the add view at url. The plus sits on a solid disc in the
+// action colour, so the row stands out from the items above it. The disc is
+// the size of a packing row's mark, so the texts line up there. While locked (an item is open for
 // editing) it keeps its height but goes nowhere: a link cannot be disabled, so
 // it is one without an address.
 templ addRow(url, person string, locked bool) {
@@ -232,7 +233,7 @@ templ addRow(url, person string, locked bool) {
 		aria-label={ "Add an item for " + person }
 		class={ "flex min-h-14 items-center gap-3 border-t border-line px-4 py-1 font-semibold text-primary" + lockedRow(locked), templ.KV("active:bg-primary-soft", !locked) }
 	>
-		<span class="flex w-7 shrink-0 justify-center">
+		<span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-surface">
 			@iconPlus()
 		</span>
 		Add an item

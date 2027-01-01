@@ -556,8 +556,9 @@ func sectionTransition(name string) templ.SafeCSS {
 }
 
 // addRow ends a person's list on the trip and packing pages, where a new item
-// lands, and opens the add view at url. The plus takes the width of a packing
-// row's mark, so the texts line up there. While locked (an item is open for
+// lands, and opens the add view at url. The plus sits on a solid disc in the
+// action colour, so the row stands out from the items above it. The disc is
+// the size of a packing row's mark, so the texts line up there. While locked (an item is open for
 // editing) it keeps its height but goes nowhere: a link cannot be disabled, so
 // it is one without an address.
 func addRow(url, person string, locked bool) templ.Component {
@@ -598,7 +599,7 @@ func addRow(url, person string, locked bool) templ.Component {
 				var templ_7745c5c3_Var21 string
 				templ_7745c5c3_Var21, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(url)).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/shared.templ`, Line: 230, Col: 28}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/shared.templ`, Line: 231, Col: 28}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
 				if templ_7745c5c3_Err != nil {
@@ -616,7 +617,7 @@ func addRow(url, person string, locked bool) templ.Component {
 			var templ_7745c5c3_Var22 string
 			templ_7745c5c3_Var22, templ_7745c5c3_Err = templruntime.NewAttributeExpression("Add an item for " + person).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/shared.templ`, Line: 232, Col: 42}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/view/shared.templ`, Line: 233, Col: 42}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var22)
 			if templ_7745c5c3_Err != nil {
@@ -654,7 +655,7 @@ func addRow(url, person string, locked bool) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "><span class=\"flex w-7 shrink-0 justify-center\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "><span class=\"flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-surface\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
