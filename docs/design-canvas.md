@@ -24,6 +24,7 @@ Each frame has an ID in its title on the canvas (`F1 Trips`), so "update F8" is 
 | F12 | Add view | `AddView.dc.html` | `add_page.templ`: `AddPage`, `addHeader`, `AddLists` ("Added now" and "Already on the list"), `removeAddedForm` |
 | F13 | Packing: add an item (tap through) | `PackAddListEnd.dc.html` | `shared.templ`: `addRow`, `pack_page.templ`: `packMemberSection`, and the add view (`add_page.templ`), clickable: the row, adding, stepping and Done |
 | F14 | Add row: three options (C is built) | `AddRowOptions.dc.html` | `shared.templ`: `addRow` |
+| F15 | Trip page: person tabs (prototype, tap through) | `TripTabs.dc.html` | `trip_page.templ`: `TripPage`; `pack_page.templ`: `FilterNav` |
 
 Shared pieces (buttons, stepper, jump links, input) live in `shared.templ` and show up in several frames. When one changes, update every frame that draws it.
 
