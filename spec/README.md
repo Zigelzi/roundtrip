@@ -16,6 +16,7 @@ One fact lives in exactly one file. When two files would state the same thing, o
 | `archive/product-notes.md` | Observations a milestone has addressed and ideas it has built, moved out of `product-notes.md` at merge (step 7 of `constitution.md`), idea numbers unchanged. |
 | `domain-model.md` | Shared entities (Trip, Item, …). Each entity and how it is stored. |
 | `activity-catalogue.md` | The activities and their default items, plus the design decisions behind them. Feeds milestone 04 and the activity milestones after it. |
+| `technical-debt.md` | What makes the code harder to change than it needs to be, what to do about each item and in what order. Items leave when fixed. |
 | `mobile-redesign.md` | The plan for the mobile redesign: decisions made on the design canvas, and the build order and scope of milestones 09 to 14. Each milestone's spec owns its own status. |
 | [`../ARCHITECTURE.md`](../ARCHITECTURE.md) | How the code is organised (outside `spec/`, at the repository root): the layers, the rules between them, and where new code goes. Updated before a merge when a layer, rule, package job or decision changed; see step 7 of `constitution.md`. |
 | `allocation-log.md` | Running record of the main-session vs sub-agent experiment, one row per slice. |
@@ -54,10 +55,11 @@ One letter per kind of thing, so a number is never ambiguous across documents:
 | `A` | An open item about the activity catalogue | [`activity-catalogue.md`](activity-catalogue.md), because those questions outlive any one milestone. |
 | `R` | A red-team finding and the decision on it | The milestone spec's decisions log. Prefix the milestone outside it: `04/R2`. |
 | `I` | An idea for improving the product | [`product-notes.md`](product-notes.md) while open, because ideas outlive any one milestone; [`archive/product-notes.md`](archive/product-notes.md) once built. |
+| `D` | An item of technical debt | [`technical-debt.md`](technical-debt.md), because debt outlives any one milestone. |
 
 Code comments are always outside the spec, so they always carry the milestone: `04/R2`, never a bare `R2`, since every milestone numbers from 1.
 
-All five follow the scenario rule: numbers are stable, a removed one leaves a gap, never renumber. Note that `constitution.md` separately uses "Option A" and "Option B" for the allocation experiment; that is unrelated to the `A` prefix here.
+All six follow the scenario rule: numbers are stable, a removed one leaves a gap, never renumber. Note that `constitution.md` separately uses "Option A" and "Option B" for the allocation experiment; that is unrelated to the `A` prefix here.
 
 ### Flow steps
 
