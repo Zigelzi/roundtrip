@@ -147,7 +147,7 @@ func basicInput(form view.BasicEdit) packing.BasicInput {
 func (app *application) handleAddBasic(w http.ResponseWriter, r *http.Request) {
 	memberID, err := pathID(r, "memberID")
 	if err != nil {
-		app.render(w, r, http.StatusNotFound, view.NotFound("Family member not found"))
+		app.memberNotFound(w, r)
 		return
 	}
 	page, err := app.basicsPage(r.Context(), memberFilter(r), view.BasicEdit{})
@@ -157,7 +157,7 @@ func (app *application) handleAddBasic(w http.ResponseWriter, r *http.Request) {
 	}
 	i := slices.IndexFunc(page.Members, func(m view.MemberBasics) bool { return m.ID == memberID })
 	if i < 0 {
-		app.render(w, r, http.StatusNotFound, view.NotFound("Family member not found"))
+		app.memberNotFound(w, r)
 		return
 	}
 

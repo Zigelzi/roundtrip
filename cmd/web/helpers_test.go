@@ -6,8 +6,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -33,20 +35,50 @@ const familyBucketID int64 = 100
 
 // App and requests.
 
-// newTestApp builds an application backed by a fresh, migrated SQLite database
-// in a temp file, and returns it alongside the raw handle for test setup.
+// migratedDB is a database file with every migration run, as bytes. It is made
+// once per test run: migrating waits on the disk for each migration, and doing
+// it again for every test was most of the suite's time.
+var migratedDB = sync.OnceValues(func() ([]byte, error) {
+	goose.SetLogger(goose.NopLogger())
+	dir, err := os.MkdirTemp("", "roundtrip-migrated-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(dir)
+	dbPath := filepath.Join(dir, "migrated.db")
+	database, err := db.InitDB(dbPath)
+	if err != nil {
+		return nil, err
+	}
+	if err := db.RunMigrations(database); err != nil {
+		database.Close()
+		return nil, err
+	}
+	// Closing the last connection moves what SQLite keeps in its separate -wal
+	// file into the main file, so the main file alone is the whole database.
+	if err := database.Close(); err != nil {
+		return nil, err
+	}
+	return os.ReadFile(dbPath)
+})
+
+// newTestApp builds an application on a migrated SQLite database in a temp file
+// of its own, and returns it alongside the raw handle for test setup.
 func newTestApp(t *testing.T) (*application, *sql.DB) {
 	t.Helper()
-	goose.SetLogger(goose.NopLogger())
+	migrated, err := migratedDB()
+	if err != nil {
+		t.Fatalf("migrate the test database: %v", err)
+	}
 	dbPath := filepath.Join(t.TempDir(), "test.db")
+	if err := os.WriteFile(dbPath, migrated, 0o600); err != nil {
+		t.Fatalf("copy the migrated database: %v", err)
+	}
 	database, err := db.InitDB(dbPath)
 	if err != nil {
 		t.Fatalf("InitDB: %v", err)
 	}
 	t.Cleanup(func() { database.Close() })
-	if err := db.RunMigrations(database); err != nil {
-		t.Fatalf("RunMigrations: %v", err)
-	}
 	app := newApplication(database)
 	// A fixed default clock keeps date-dependent pages deterministic; tests
 	// that care about "today" pin their own.

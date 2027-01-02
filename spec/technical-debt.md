@@ -2,7 +2,7 @@
 
 What makes Roundtrip harder to change than it needs to be, and what to do about it. An item leaves this file when it is fixed or Human-PM decides to live with it (then it moves to "Leave as it is" with the reason).
 
-From a full read of the code on 2027-01-02, during milestone 25, and checked again after it was merged (`a734b23`). Counts are from the merged code and leave out what templ and sqlc generate. Trials say which version they ran on. Items are numbered `D1`, `D2`, ... and never renumbered.
+From a full read of the code on 2027-01-02, during milestone 25, and checked again after it was merged (`a734b23`). Counts are from the merged code and leave out what templ and sqlc generate. Trials say which version they ran on. Items are numbered `D1`, `D2`, ... and never renumbered, so a missing number is an item that is fixed (`git log` has the change).
 
 ## Summary
 
@@ -15,14 +15,12 @@ The foundations are sound: the layers, the domain packages, the item lifecycle a
 | D3 | Tests check how a reply is built, not what the parent sees | Tests | Medium | With D2 |
 | D4 | A failed tap or save shows nothing | Bug | Small | Soon |
 | D5 | Quick taps are lost when replies are slow | Bug | Unknown, needs a trial | Before use outside home |
-| D6 | The test suite is slower than it needs to be | Tests | Small | Any time, best first |
 | D7 | The add view remembers its visit in the address | Product choice | Medium | Needs a decision |
 | D8 | Saving and removing items is not in the domain packages | Structure | Small | Next change to saving, at the latest with activities |
-| D9 | `trip.go` holds two or three pages | Structure | Small | Now, with D6 |
 | D10 | Trip and basics rows are near copies | Structure | Small | Not before activities are scoped |
 | D11 | Who goes on a trip is not stored | Data | Small to medium | Decided: its own milestone, after login or activities |
 | D12 | Gaps that matter once the app is public | Security | Small | With login |
-| D13 | Small leftovers | Cleanup | Small | Now, with D6 |
+| D14 | The trips list may show old counts after the phone's back | Bug, not confirmed | Small | With D4 |
 
 ## Decisions for Human-PM
 
@@ -104,12 +102,6 @@ Taps are safe while replies come faster than taps, which fits home use. Over mob
 
 **Do.** Try fixes before choosing one: update only the tapped row, or keep the existing rows in place during a swap. Do it before the app is used outside home (objective 1 in [`product-notes.md`](product-notes.md#direction-after-milestone-18-2026-12-21)).
 
-### D6: The test suite is slower than it needs to be
-
-**Now.** The web tests take about 30 seconds (26 to 33 measured), mostly waiting on disk: each test creates a database and runs every migration again. Every new migration slows every test.
-
-**Do.** Run the migrations once and give each test a copy of the result, in `newTestApp`. Tried on slice 2: 26 seconds became 9, all tests passing, for about 15 more lines in one helper. Each test still gets its own real database file. Do this first, since every later item relies on running tests often.
-
 ### D7: The add view remembers its visit in the address
 
 **Now.** The address holds where the visit started and the number of every item added during it (`?from=pack-person&added=3,7`). About 65 lines mention it, not counting generated files: reading and capping the list, dropping unknown numbers, replacing the address after each change, and queueing taps so none uses an old address. The two test files for the visit and the arrows run to about 1,100 lines, and milestone 20 needed a migration so item numbers are never reused. There are four starting points: the trip and packing pages, each narrowed or not.
@@ -129,12 +121,6 @@ Taps are safe while replies come faster than taps, which fits home use. Over mob
 **Now.** `ARCHITECTURE.md` puts a database call that belongs to an item rule in `internal/packing`. Moving an item along its lifecycle is there. Adding, changing and removing items and basics are in the handlers, along with a rule: the same name saved twice is a double tap when adding, and a refusal when changing.
 
 **Do.** Move them into `packing.Store` the next time saving changes (categories, I6, would do it). The store returns plain results such as "already has it" or "gone", and handlers stop building database parameters.
-
-### D9: `trip.go` holds two or three pages
-
-**Now.** `cmd/web/trip.go` holds the trip page and the whole add view. `cmd/web/view/trip.go` also holds the new trip form and the shared formatters. `ARCHITECTURE.md` says one handler file per page.
-
-**Do.** Move the add view to `add.go` in both folders, the new trip form to `view/newtrip.go`, and the formatters to `view/format.go`. Rename the add view's tests to `add_`. Moving only, no changes to the code. Milestone 25 is merged, so nothing is in the way.
 
 ### D10: Trip and basics rows are near copies
 
@@ -159,13 +145,11 @@ Harmless on the home network, needed when login is built:
 - **An expired login.** htmx would follow the redirect to the login page and look for the trip's content in it. Expected from how `hx-select` works, not tested. The login milestone needs a scenario for it.
 - **Input sizes.** Item and basic names have no maximum length, and an item's quantity has no maximum (a basic's is 20).
 
-### D13: Small leftovers
+### D14: The trips list may show old counts after the phone's back
 
-- `handleRemoveAdded`'s comment says the database may reuse an item's number. Milestone 20's migration ended that.
-- `itemsChanged` reads `?edit=`, but no remove form sends it: other rows are locked while one is open.
-- A bad item number gives "Trip not found" from `handleRemoveItem` and `moveItem`, and "Item not found" elsewhere.
-- The line of script that reloads a page after the phone's back is the same in four templates; the basics page was the latest to need it. It can live in `Layout`. The new trip page has its own version and must keep it.
-- `Shown` (who is on screen) is the same function three times, and the three functions that build the tabs differ only in address and count, so the order "Everyone, members, Family" is decided in three places. One shared tab builder would do; D11 is likely to touch all three.
+**Now.** The trip, packing, add and basics pages reload when the phone's back brings them back as they were left (`reloadWhenRestored`). The trips list does not, though it shows how much of each trip is packed. So going back to it after packing could show the count from before. Seen in the code, not on a phone.
+
+**Do.** Check it on a phone: open the list, open a trip, pack something, and use the phone's back until the list shows. If the count is old, add the same one line to the list page.
 
 ## Leave as it is
 
@@ -176,13 +160,12 @@ Harmless on the home network, needed when login is built:
 
 ## Suggested order
 
-1. **One `chore/` branch:** D6 first, then D9 and D13. Nothing changes for a parent.
-2. **D1,** on a `refactor/` branch, once decided.
-3. **D4,** on its own branch, since a parent sees it. It also makes the connection drops at home visible until the public address is there.
-4. **D3 and D2 for the packing page,** then a check on the Pi and a phone. Convert the trip page and add view only if it feels as quick as today.
-5. **D7,** once decided, before converting the add view, so code about to be removed is not converted.
-6. **D5 and D12,** as part of the login and public address work.
-7. **D8 and D10,** when a feature touches that code. Activities probably touches both.
+1. **D1,** on a `refactor/` branch, once decided.
+2. **D4 and D14,** on their own branch, since a parent sees them. D4 also makes the connection drops at home visible until the public address is there.
+3. **D3 and D2 for the packing page,** then a check on the Pi and a phone. Convert the trip page and add view only if it feels as quick as today.
+4. **D7,** once decided, before converting the add view, so code about to be removed is not converted.
+5. **D5 and D12,** as part of the login and public address work.
+6. **D8 and D10,** when a feature touches that code. Activities probably touches both.
 
 D1 to D4 are worth doing before activities, which will add to the same pages. None of them has to come before login.
 

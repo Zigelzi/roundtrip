@@ -61,12 +61,12 @@ func (app *application) moveItem(w http.ResponseWriter, r *http.Request, step pa
 	}
 	memberID, err := pathID(r, "memberID")
 	if err != nil {
-		app.tripNotFound(w, r)
+		app.memberNotFound(w, r)
 		return
 	}
 	itemID, err := pathID(r, "itemID")
 	if err != nil {
-		app.tripNotFound(w, r)
+		app.itemNotFound(w, r)
 		return
 	}
 
@@ -96,7 +96,7 @@ func (app *application) packingChanged(w http.ResponseWriter, r *http.Request, t
 	if i < 0 {
 		// Only reachable by hand-editing the member out of the URL. Nothing was
 		// written, so the reply is a 404, not a server error.
-		app.render(w, r, http.StatusNotFound, view.NotFound("Family member not found"))
+		app.memberNotFound(w, r)
 		return
 	}
 	owner := page.Members[i]

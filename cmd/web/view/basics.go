@@ -20,29 +20,7 @@ type BasicsPageData struct {
 
 // Shown is the sections on screen: everyone's, or only the one the page is
 // narrowed to.
-func (p BasicsPageData) Shown() []MemberBasics {
-	if p.Filter == 0 {
-		return p.Members
-	}
-	for _, m := range p.Members {
-		if m.ID == p.Filter {
-			return []MemberBasics{m}
-		}
-	}
-	return nil
-}
-
-// basicsTabs is the basics page's tabs: everyone, then each member in the order
-// of their sections.
-func basicsTabs(p BasicsPageData) []personTab {
-	tabs := []personTab{{URL: BasicsURL, Name: "Everyone", Current: p.Filter == 0}}
-	for _, m := range p.Members {
-		tabs = append(tabs, personTab{
-			URL: WithFilter(BasicsURL, m.ID), Name: m.Name, Current: p.Filter == m.ID,
-		})
-	}
-	return tabs
-}
+func (p BasicsPageData) Shown() []MemberBasics { return shown(p.Members, p.Filter) }
 
 // MemberBasics is one family member's section on the basics page.
 type MemberBasics struct {
@@ -54,6 +32,8 @@ type MemberBasics struct {
 	// Errors are used).
 	Form BasicEdit
 }
+
+func (m MemberBasics) link() MemberLink { return MemberLink{ID: m.ID, Name: m.Name} }
 
 // FormatBasicQuantity shows a basic's quantity: a fixed basic as its number
 // ("2"), a daily one as "1 / day", plus "+ 1 extra" when it also has a fixed

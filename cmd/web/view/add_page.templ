@@ -16,8 +16,8 @@ import (
 templ AddPage(data AddPageData) {
 	@Layout(addTitle(data)) {
 		@addView(data)
+		@reloadWhenRestored()
 		<script>
-			window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
 			// After an add, empty the form and keep the cursor in the name
 			// field without scrolling: the page stays where it is.
 			function addDone(form) {

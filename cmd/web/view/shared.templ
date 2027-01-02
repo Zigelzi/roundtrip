@@ -31,6 +31,15 @@ templ backLink(href, label string) {
 	</a>
 }
 
+// reloadWhenRestored reloads a page that the phone's back brought back as it was
+// left, so it shows what changed since. A page with a form worth keeping, such
+// as the new trip page, must not use it: the reload would empty the form.
+templ reloadWhenRestored() {
+	<script>
+		window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
+	</script>
+}
+
 // sectionClass is a white panel holding a list. On a phone it bleeds through
 // the page's side padding (-mx-4) to the screen edges and is square; from the
 // sm breakpoint up it sits inside the padding as a rounded card. It has no

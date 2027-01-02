@@ -16,6 +16,35 @@ type personTab struct {
 	Count   *packing.Progress
 }
 
+// section is a person's part of a page. Each page has its own type for it; this
+// is what the tabs need from all of them.
+type section interface{ link() MemberLink }
+
+// shown is the sections on screen: all of them, or only the one of the person
+// the page is narrowed to.
+func shown[S section](all []S, filter int64) []S {
+	if filter == 0 {
+		return all
+	}
+	for _, s := range all {
+		if s.link().ID == filter {
+			return []S{s}
+		}
+	}
+	return nil
+}
+
+// tabsFor is the tabs of the page at pageURL, without counts: everyone, then
+// each person in the order of their sections.
+func tabsFor[S section](pageURL string, all []S, filter int64) []personTab {
+	tabs := []personTab{{URL: pageURL, Name: "Everyone", Current: filter == 0}}
+	for _, s := range all {
+		m := s.link()
+		tabs = append(tabs, personTab{URL: WithFilter(pageURL, m.ID), Name: m.Name, Current: filter == m.ID})
+	}
+	return tabs
+}
+
 // empty says a tab with a count has nothing to count.
 func (t personTab) empty() bool {
 	return t.Count != nil && t.Count.Total == 0

@@ -42,17 +42,7 @@ type PackPageData struct {
 
 // Shown is the members whose items the page is displaying: all of them, or
 // just the one the page is narrowed to.
-func (p PackPageData) Shown() []PackMember {
-	if p.Filter == 0 {
-		return p.Members
-	}
-	for _, m := range p.Members {
-		if m.ID == p.Filter {
-			return []PackMember{m}
-		}
-	}
-	return nil
-}
+func (p PackPageData) Shown() []PackMember { return shown(p.Members, p.Filter) }
 
 // FilteredName is the name of the member the page is narrowed to, or "" when
 // it is showing everyone. It exists so the template never has to index
@@ -66,19 +56,13 @@ func (p PackPageData) FilteredName() string {
 	return shown[0].Name
 }
 
-// packTabs is the packing page's tabs: everyone, then each member in the order
-// of their sections. Each counts packed out of total for its view, so a parent
-// can pick whose things to pack next.
+// packTabs is the packing page's tabs. Each counts packed out of total for its
+// view, so a parent can pick whose things to pack next.
 func packTabs(p PackPageData) []personTab {
-	tabs := []personTab{{
-		URL: PackURL(p.Trip.ID), Name: "Everyone", Current: p.Filter == 0,
-		Count: &packing.Progress{Packed: p.TripPacked, Total: p.TripTotal},
-	}}
-	for _, m := range p.Members {
-		tabs = append(tabs, personTab{
-			URL: packMemberURL(p.Trip.ID, m.ID), Name: m.Name, Current: p.Filter == m.ID,
-			Count: &packing.Progress{Packed: len(m.Packed), Total: m.Total()},
-		})
+	tabs := tabsFor(PackURL(p.Trip.ID), p.Members, p.Filter)
+	tabs[0].Count = &packing.Progress{Packed: p.TripPacked, Total: p.TripTotal}
+	for i, m := range p.Members {
+		tabs[i+1].Count = &packing.Progress{Packed: len(m.Packed), Total: m.Total()}
 	}
 	return tabs
 }
@@ -92,6 +76,8 @@ type PackMember struct {
 	ToPack []packing.Item
 	Packed []packing.Item
 }
+
+func (m PackMember) link() MemberLink { return MemberLink{ID: m.ID, Name: m.Name} }
 
 // HasItems says whether the member is on the trip at all. A member with nothing
 // planned and a member who is finished both show an empty to-pack list, and

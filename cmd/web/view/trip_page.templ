@@ -38,7 +38,7 @@ templ TripPage(page TripPageData) {
 				</div>
 			</div>
 		</header>
-		@personTabs(tripTabs(page))
+		@personTabs(tabsFor(TripURL(page.Trip.ID), page.Members, page.Filter))
 		<div id={ tripItemsID } class="mt-2 space-y-2">
 			for _, m := range page.Shown() {
 				@memberSection(page, m)
@@ -46,9 +46,7 @@ templ TripPage(page TripPageData) {
 		</div>
 		<div aria-hidden="true" class="h-19"></div>
 		@packingBar(page, false)
-		<script>
-			window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
-		</script>
+		@reloadWhenRestored()
 	}
 }
 

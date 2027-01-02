@@ -16,7 +16,7 @@ import (
 // field keeps focus on a phone is checked manually (see the spec).
 
 // 19: the add form moved to the add view; its wiring is checked in
-// trip_add_view_test.go. Both pages still load htmx.
+// add_view_test.go. Both pages still load htmx.
 func TestPagesLoadHTMX(t *testing.T) {
 	app, database := newTestApp(t)
 	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)

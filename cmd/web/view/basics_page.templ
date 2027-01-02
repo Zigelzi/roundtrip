@@ -28,7 +28,7 @@ templ BasicsPage(page BasicsPageData) {
 				</div>
 			</div>
 		</header>
-		@personTabs(basicsTabs(page))
+		@personTabs(tabsFor(BasicsURL, page.Members, page.Filter))
 		<div id={ basicsItemsID } class="mt-2 space-y-2">
 			for _, m := range page.Shown() {
 				<section
@@ -55,9 +55,7 @@ templ BasicsPage(page BasicsPageData) {
 				</section>
 			}
 		</div>
-		<script>
-			window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
-		</script>
+		@reloadWhenRestored()
 	}
 }
 

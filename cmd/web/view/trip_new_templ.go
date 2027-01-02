@@ -729,7 +729,7 @@ const (
 // also covers a page restored from the browser's cache. Dates are handled as
 // UTC midnight, so there are no daylight-saving surprises in the day
 // arithmetic, and are written as the server writes them ("Sun 27.12.2026",
-// ReturnDate in trip.go). It also disables Create once the form is submitted.
+// ReturnDate in newtrip.go). It also disables Create once the form is submitted.
 func syncNights() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

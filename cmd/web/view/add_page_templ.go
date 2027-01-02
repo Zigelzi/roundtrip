@@ -55,7 +55,11 @@ func AddPage(data AddPageData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<script>\n\t\t\twindow.addEventListener(\"pageshow\", (e) => { if (e.persisted) location.reload(); });\n\t\t\t// After an add, empty the form and keep the cursor in the name\n\t\t\t// field without scrolling: the page stays where it is.\n\t\t\tfunction addDone(form) {\n\t\t\t\tform.reset();\n\t\t\t\tform.elements[\"name\"].focus({ preventScroll: true });\n\t\t\t}\n\t\t</script>")
+			templ_7745c5c3_Err = reloadWhenRestored().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<script>\n\t\t\t// After an add, empty the form and keep the cursor in the name\n\t\t\t// field without scrolling: the page stays where it is.\n\t\t\tfunction addDone(form) {\n\t\t\t\tform.reset();\n\t\t\t\tform.elements[\"name\"].focus({ preventScroll: true });\n\t\t\t}\n\t\t</script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
