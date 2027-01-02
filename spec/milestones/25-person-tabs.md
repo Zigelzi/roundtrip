@@ -9,7 +9,7 @@ Flow: step 1, Define the basics, step 3, Plan what to pack, and step 6, Pack eve
 
 ## Decided before this spec
 
-Tried as a throwaway on the packing page (branch `spike/person-tabs-row`, canvas frame F16 style C) and on a phone:
+Compared on the design canvas: the old grid (three across), a compact grid (four across), an underlined row that scrolls, and circles with initials. The scrolling row was then tried as a throwaway on the packing page and on a phone. The prototypes and the spike branch are removed; what was learned:
 
 - One sideways-scrolling row was chosen over a grid. Seeing everyone's packing progress at once is not needed: a parent rarely checks who is furthest behind.
 - The row scrolls and feels good. With only the scrolling, it was not clear there were more tabs; a half tab cut off at the edge plus a shade fixed that.
