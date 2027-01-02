@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/Zigelzi/roundtrip/cmd/web/view"
+	"github.com/Zigelzi/roundtrip/internal/db"
 	"github.com/Zigelzi/roundtrip/internal/family"
 	"github.com/Zigelzi/roundtrip/internal/packing"
 )
@@ -132,7 +133,7 @@ func (app *application) packPage(ctx context.Context, tripID, filter int64) (vie
 	// The whole trip's counts, the same as the trip page's packing bar.
 	whole := packing.ProgressOf(items)
 	page := view.PackPageData{
-		Trip: trip, Filter: filter,
+		Trip: trip, Filter: knownMember(members, filter),
 		TripTotal: whole.Total, TripPacked: whole.Packed, TripPrepared: whole.Prepared,
 	}
 	byMember := packing.ByMember(items)
@@ -142,11 +143,6 @@ func (app *application) packPage(ctx context.Context, tripID, filter int64) (vie
 		}
 		toPack, packed := packing.SplitPacked(byMember[m.ID])
 		page.Members = append(page.Members, view.PackMember{ID: m.ID, Name: m.Name, ToPack: toPack, Packed: packed})
-	}
-	// A filter naming nobody (a stale or hand-edited link) would otherwise
-	// render a page with no sections at all, which reads as an empty trip.
-	if page.Filter != 0 && !slices.ContainsFunc(page.Members, func(m view.PackMember) bool { return m.ID == page.Filter }) {
-		page.Filter = 0
 	}
 	// Packed and Total count only the members on screen (see
 	// view.PackPageData).
@@ -165,4 +161,14 @@ func memberFilter(r *http.Request) int64 {
 		return 0
 	}
 	return id
+}
+
+// knownMember is filter if it is one of the members, and 0 (everyone) if not. A
+// filter naming nobody (a stale or hand-edited link) would otherwise show a
+// page with no sections at all, which reads as an empty trip.
+func knownMember(members []db.FamilyMember, filter int64) int64 {
+	if slices.ContainsFunc(members, func(m db.FamilyMember) bool { return m.ID == filter }) {
+		return filter
+	}
+	return 0
 }

@@ -48,13 +48,14 @@ func assertDone(t *testing.T, when, body, want string) {
 }
 
 // packSectionURL is a person's section on the packing page showing everyone,
-// and narrowedSectionURL the same on the page narrowed to them.
+// and narrowedSectionURL the page narrowed to them. That one opens at its top, so
+// the tabs are in view (25/R5).
 func packSectionURL(tripID, member int64) string {
 	return fmt.Sprintf("%s#member-%d", packURLFor(tripID), member)
 }
 
 func narrowedSectionURL(tripID, member int64) string {
-	return fmt.Sprintf("%s?member=%d#member-%d", packURLFor(tripID), member, member)
+	return narrowedPackURL(tripID, member)
 }
 
 func assertNumberOfSections(t *testing.T, body string, want int) {

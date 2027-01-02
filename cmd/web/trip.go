@@ -28,7 +28,7 @@ func (app *application) handleTrip(w http.ResponseWriter, r *http.Request) {
 		app.tripNotFound(w, r)
 		return
 	}
-	page, err := app.tripPage(r.Context(), tripID, view.ItemEdit{ItemID: editParam(r)})
+	page, err := app.tripPage(r.Context(), tripID, memberFilter(r), view.ItemEdit{ItemID: editParam(r)})
 	if errors.Is(err, errTripNotFound) {
 		app.tripNotFound(w, r)
 		return
@@ -41,10 +41,10 @@ func (app *application) handleTrip(w http.ResponseWriter, r *http.Request) {
 }
 
 // tripPage loads everything the trip page shows: the trip, each family member's
-// items, and item names to suggest. edit is the row to
-// show in edit mode. It is cleared if the item is not on this trip, and filled
+// items, and item names to suggest. filter is the member the page is narrowed
+// to, 0 for everyone. edit is the row to show in edit mode. It is cleared if the item is not on this trip, and filled
 // from the stored item unless it holds a refused submission.
-func (app *application) tripPage(ctx context.Context, tripID int64, edit view.ItemEdit) (view.TripPageData, error) {
+func (app *application) tripPage(ctx context.Context, tripID, filter int64, edit view.ItemEdit) (view.TripPageData, error) {
 	trip, err := app.loadTrip(ctx, tripID)
 	if err != nil {
 		return view.TripPageData{}, err
@@ -65,7 +65,7 @@ func (app *application) tripPage(ctx context.Context, tripID int64, edit view.It
 
 	// The packing bar counts the whole trip, the same as the packing page.
 	progress := packing.ProgressOf(items)
-	page := view.TripPageData{Trip: trip, Suggestions: suggestions, Packed: progress.Packed, Total: progress.Total}
+	page := view.TripPageData{Trip: trip, Filter: knownMember(members, filter), Suggestions: suggestions, Packed: progress.Packed, Total: progress.Total}
 	for _, it := range items {
 		if it.ID == edit.ItemID {
 			page.Edit = edit
@@ -129,7 +129,7 @@ var errMemberNotFound = errors.New("family member not found")
 // item of this trip, and repeats, drop out here; the returned Visit holds what
 // is left, and Added the part of it that is this person's.
 func (app *application) addPage(ctx context.Context, tripID, memberID int64, from view.AddOrigin, added []int64) (view.AddPageData, error) {
-	page, err := app.tripPage(ctx, tripID, view.ItemEdit{})
+	page, err := app.tripPage(ctx, tripID, 0, view.ItemEdit{})
 	if err != nil {
 		return view.AddPageData{}, err
 	}
@@ -376,13 +376,14 @@ func (app *application) handleRemoveAdded(w http.ResponseWriter, r *http.Request
 
 // itemsChanged answers a successful remove: htmx gets the member's fresh item
 // list to swap in, and the packing bar with its new count; a plain form post
-// is redirected back to the member's section.
+// is redirected back to the page as it was narrowed, or to the member's
+// section when it shows everyone.
 func (app *application) itemsChanged(w http.ResponseWriter, r *http.Request, tripID, memberID int64) {
 	if !isHTMX(r) {
-		http.Redirect(w, r, view.MemberURL(tripID, memberID), http.StatusSeeOther)
+		http.Redirect(w, r, view.AfterRemoveURL(tripID, memberID, memberFilter(r)), http.StatusSeeOther)
 		return
 	}
-	page, err := app.tripPage(r.Context(), tripID, view.ItemEdit{ItemID: editParam(r)})
+	page, err := app.tripPage(r.Context(), tripID, memberFilter(r), view.ItemEdit{ItemID: editParam(r)})
 	if err != nil {
 		app.serverError(w, "load trip page", err)
 		return
@@ -424,7 +425,7 @@ func (app *application) handleSaveItem(w http.ResponseWriter, r *http.Request) {
 	// holds the owner's other items for the duplicate check. tripPage drops an
 	// edit for an item that is not on this trip.
 	edit := view.ItemEdit{ItemID: itemID, Name: typedName, Quantity: typedQuantity, Submitted: true}
-	page, err := app.tripPage(r.Context(), tripID, edit)
+	page, err := app.tripPage(r.Context(), tripID, memberFilter(r), edit)
 	if errors.Is(err, errTripNotFound) {
 		app.tripNotFound(w, r)
 		return
@@ -472,7 +473,7 @@ func (app *application) handleSaveItem(w http.ResponseWriter, r *http.Request) {
 		app.serverError(w, "update item", err)
 		return
 	}
-	http.Redirect(w, r, view.ItemURL(tripID, itemID), http.StatusSeeOther)
+	http.Redirect(w, r, view.ItemURL(tripID, itemID, page.Filter), http.StatusSeeOther)
 }
 
 // refuseItemSave answers a refused save with the trip page, the row still
@@ -517,7 +518,7 @@ func (app *application) handleRemoveItem(w http.ResponseWriter, r *http.Request)
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		http.Redirect(w, r, view.TripURL(tripID), http.StatusSeeOther)
+		http.Redirect(w, r, view.WithFilter(view.TripURL(tripID), memberFilter(r)), http.StatusSeeOther)
 		return
 	}
 	if err != nil {

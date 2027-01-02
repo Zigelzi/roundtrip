@@ -13,7 +13,7 @@ import (
 // already: seeding the bucket as a family_member row gave the packing page its
 // Family section, its progress and its filter for free, and those tests are
 // here to keep it that way. The ones that fail are the milestone's remaining
-// work: the filter's order (S2), and S8's wording throughout.
+// work: S8's wording throughout.
 
 // filterLinkFor is the filter row's link to one member, or to everyone when
 // id is 0. The closing quote matters: without it, member=1 also matches
@@ -65,33 +65,38 @@ func TestFamilySectionComesLastOnPackPage(t *testing.T) {
 	}
 }
 
-// S2: in the filter row Family comes second, directly after "Everyone", even
-// though its section is last. The filter is navigation, not the work order,
-// and the bucket nobody owns should not be the one to hunt for.
-func TestFamilyFilterComesSecond(t *testing.T) {
+// Milestone 25's S3, packing half: the tabs are "Everyone", the family members,
+// then "Family", the order of the sections, and each shows its count. It
+// replaces 03's S2, where Family came second.
+func TestPackTabsFollowTheOrderOfTheSections(t *testing.T) {
 	app, database := newTestApp(t)
 	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)
 	insertItem(t, database, tripID, "Family", "Sunscreen", 1)
 
-	body := get(t, app, packURLFor(tripID))
+	tabs := packFragment(t, get(t, app, packURLFor(tripID)), packFilterID)
 
-	everyone := strings.Index(body, filterLinkFor(tripID, 0))
-	family := strings.Index(body, filterLinkFor(tripID, familyBucketID))
-	if everyone < 0 || family < 0 {
-		t.Fatalf("filter row is missing the Everyone or Family link")
-	}
-	if family < everyone {
-		t.Errorf("Family (offset %d) comes before Everyone (offset %d)", family, everyone)
-	}
+	ids := []int64{0}
 	for _, person := range familyMembers {
-		id := memberID(t, database, person)
-		at := strings.Index(body, filterLinkFor(tripID, id))
+		ids = append(ids, memberID(t, database, person))
+	}
+	ids = append(ids, familyBucketID)
+	previous := -1
+	for i, id := range ids {
+		link := filterLinkFor(tripID, id)
+		at := strings.Index(tabs, link)
 		if at < 0 {
-			t.Fatalf("filter row is missing %s", person)
+			t.Fatalf("tab %d (%s) is missing:\n%s", i+1, link, tabs)
 		}
-		if at < family {
-			t.Errorf("%s (offset %d) comes before Family (offset %d); Family should be second", person, at, family)
+		if at < previous {
+			t.Errorf("tab %d (%s) comes before the one that should precede it", i+1, link)
 		}
+		previous = at
+	}
+	if got := strings.Count(tabs, "<a"); got != len(ids) {
+		t.Errorf("%d tabs, want %d", got, len(ids))
+	}
+	if got := strings.Count(tabs, " packed</span>"); got != len(ids) {
+		t.Errorf("%d tabs show a count, want all %d", got, len(ids))
 	}
 }
 

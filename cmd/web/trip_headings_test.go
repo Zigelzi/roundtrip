@@ -12,37 +12,17 @@ import (
 // and S6. The rest of the milestone is how the pages look on a phone and is
 // checked there.
 
-// S5: Parent jumps to a person's items.
-func TestTripHeaderJumpsToEachPerson(t *testing.T) {
+// S5 was the jump links in the header, replaced by person tabs in 25. What is
+// left of it is the id that Done and a remove land on.
+func TestEverySectionHasAnIDToLandOn(t *testing.T) {
 	app, database := newTestApp(t)
 	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)
 
 	body := get(t, app, tripURLFor(tripID))
-	start, end := strings.Index(body, "<header"), strings.Index(body, "</header>")
-	if start < 0 || end < start {
-		t.Fatalf("trip page has no <header>")
-	}
-	header := body[start:end]
 
-	// One link per section, in the order the sections appear on the page,
-	// each pointing at its section's id.
-	last := -1
-	for _, member := range append(familyMembers, "Family") {
-		link := fmt.Sprintf(`href="#member-%d"`, memberID(t, database, member))
-		i := strings.Index(header, link)
-		if i < 0 {
-			t.Errorf("header has no link to %s's items (%s)", member, link)
-			continue
-		}
-		if a, _, _ := strings.Cut(header[i:], "</a>"); !strings.Contains(a, ">"+member+"<") {
-			t.Errorf("link to %s's items is not labelled with their name", member)
-		}
-		if i < last {
-			t.Errorf("link to %s is out of page order", member)
-		}
-		last = i
+	for _, member := range append(familyMembers[:len(familyMembers):len(familyMembers)], "Family") {
 		if want := fmt.Sprintf(`id="member-%d"`, memberID(t, database, member)); !strings.Contains(memberSection(t, body, member), want) {
-			t.Errorf("%s's section has no %s for the link to land on", member, want)
+			t.Errorf("%s's section has no %s", member, want)
 		}
 	}
 }

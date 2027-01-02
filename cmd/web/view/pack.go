@@ -66,24 +66,21 @@ func (p PackPageData) FilteredName() string {
 	return shown[0].Name
 }
 
-// FilterOrder is the family member order for the filter row: Family sits
-// second, directly after Everyone, even though its section (Members) keeps it
-// last. The filter is navigation and the sections are the work order, so they
-// deliberately differ: the bucket nobody owns should not be the one a parent
-// has to hunt for.
-func (p PackPageData) FilterOrder() []PackMember {
-	ordered := make([]PackMember, 0, len(p.Members))
+// packTabs is the packing page's tabs: everyone, then each member in the order
+// of their sections. Each counts packed out of total for its view, so a parent
+// can pick whose things to pack next.
+func packTabs(p PackPageData) []personTab {
+	tabs := []personTab{{
+		URL: PackURL(p.Trip.ID), Name: "Everyone", Current: p.Filter == 0,
+		Count: &packing.Progress{Packed: p.TripPacked, Total: p.TripTotal},
+	}}
 	for _, m := range p.Members {
-		if m.ID == p.FamilyBucketID {
-			ordered = append(ordered, m)
-		}
+		tabs = append(tabs, personTab{
+			URL: packMemberURL(p.Trip.ID, m.ID), Name: m.Name, Current: p.Filter == m.ID,
+			Count: &packing.Progress{Packed: len(m.Packed), Total: m.Total()},
+		})
 	}
-	for _, m := range p.Members {
-		if m.ID != p.FamilyBucketID {
-			ordered = append(ordered, m)
-		}
-	}
-	return ordered
+	return tabs
 }
 
 // PackMember is one family member's section on the packing page: what is

@@ -142,6 +142,8 @@ func TripURL(id int64) string {
 type TripPageData struct {
 	Trip    trips.Trip
 	Members []MemberItems
+	// Filter is the family member the page is narrowed to, 0 for everyone.
+	Filter int64
 	// Suggestions are item names used on any trip, offered while typing.
 	Suggestions []string
 	Edit        ItemEdit
@@ -149,6 +151,32 @@ type TripPageData struct {
 	// Prepared items are not packed.
 	Packed int
 	Total  int
+}
+
+// Shown is the members whose items the page is displaying: all of them, or
+// just the one the page is narrowed to.
+func (p TripPageData) Shown() []MemberItems {
+	if p.Filter == 0 {
+		return p.Members
+	}
+	for _, m := range p.Members {
+		if m.ID == p.Filter {
+			return []MemberItems{m}
+		}
+	}
+	return nil
+}
+
+// tripTabs is the trip page's tabs: everyone, then each member in the order of
+// their sections.
+func tripTabs(p TripPageData) []personTab {
+	tabs := []personTab{{URL: TripURL(p.Trip.ID), Name: "Everyone", Current: p.Filter == 0}}
+	for _, m := range p.Members {
+		tabs = append(tabs, personTab{
+			URL: WithFilter(TripURL(p.Trip.ID), m.ID), Name: m.Name, Current: p.Filter == m.ID,
+		})
+	}
+	return tabs
 }
 
 // ItemEdit is the trip page's edit mode (?edit=ITEM_ID): the one item whose
@@ -198,15 +226,17 @@ type AddOrigin string
 const (
 	FromTrip AddOrigin = ""
 	FromPack AddOrigin = "pack"
-	// FromPackPerson is the packing page narrowed to one person. Who that was is
-	// not kept: Done narrows it to the person the add view then shows.
+	// FromTripPerson and FromPackPerson are those pages narrowed to one person.
+	// Who that was is not kept: Done narrows the page to the person the add view
+	// then shows.
+	FromTripPerson AddOrigin = "trip-person"
 	FromPackPerson AddOrigin = "pack-person"
 )
 
 // ParseAddOrigin reads ?from=. Anything unknown means the trip page.
 func ParseAddOrigin(s string) AddOrigin {
 	switch from := AddOrigin(s); from {
-	case FromPack, FromPackPerson:
+	case FromPack, FromTripPerson, FromPackPerson:
 		return from
 	default:
 		return FromTrip
@@ -219,17 +249,18 @@ func (d AddPageData) VisitQuery() string {
 	return visitQuery(d.From, d.Visit...)
 }
 
-// DoneURL is the section of the person shown, on the page the visit started
-// from.
+// DoneURL is the page the visit started from, showing the person shown here:
+// narrowed to them if it was narrowed, otherwise at their section.
 func (d AddPageData) DoneURL() string {
-	section := "#" + memberAnchor(d.Member.ID)
 	switch d.From {
 	case FromPack:
-		return PackURL(d.Trip.ID) + section
+		return PackURL(d.Trip.ID) + "#" + memberAnchor(d.Member.ID)
 	case FromPackPerson:
-		return packMemberURL(d.Trip.ID, d.Member.ID) + section
+		return packMemberURL(d.Trip.ID, d.Member.ID)
+	case FromTripPerson:
+		return WithFilter(TripURL(d.Trip.ID), d.Member.ID)
 	default:
-		return MemberURL(d.Trip.ID, d.Member.ID)
+		return memberURL(d.Trip.ID, d.Member.ID)
 	}
 }
 
@@ -249,19 +280,11 @@ type ItemForm struct {
 	Errors   []string
 }
 
-// MemberLink is what a link to a member needs, such as a jump link or an arrow
-// of the add view: the member's id and the label.
+// MemberLink is what a link to a member needs, such as an arrow of the
+// add view: the member's id and the label.
 type MemberLink struct {
 	ID   int64
 	Name string
-}
-
-func tripLinks(members []MemberItems) []MemberLink {
-	links := make([]MemberLink, len(members))
-	for i, m := range members {
-		links[i] = MemberLink{ID: m.ID, Name: m.Name}
-	}
-	return links
 }
 
 // memberAnchor is the id of a member's section on the trip, packing and basics
@@ -275,10 +298,29 @@ func itemListID(memberID int64) string {
 	return fmt.Sprintf("items-member-%d", memberID)
 }
 
-// MemberURL points at a member's section on the trip page, so the browser
-// scrolls back to where the parent was working.
-func MemberURL(tripID, memberID int64) string {
+// memberURL points at a member's section on the trip page showing everyone, so
+// the browser scrolls back to where the parent was working.
+func memberURL(tripID, memberID int64) string {
 	return TripURL(tripID) + "#" + memberAnchor(memberID)
+}
+
+// AfterRemoveURL is where a plain remove form comes back to. A narrowed page
+// opens at its top, since a jump to its only section would hide the tabs.
+func AfterRemoveURL(tripID, memberID, filter int64) string {
+	if filter != 0 {
+		return WithFilter(TripURL(tripID), filter)
+	}
+	return memberURL(tripID, memberID)
+}
+
+// tripAddURL is a person's add view, opened from the trip page. It carries
+// whether the page was narrowed, so Done comes back to the same kind of page.
+func tripAddURL(tripID, memberID, filter int64) string {
+	from := FromTrip
+	if filter != 0 {
+		from = FromTripPerson
+	}
+	return AddURL(tripID, memberID) + visitQuery(from)
 }
 
 // addItemURL is where the add view's form posts.
@@ -329,15 +371,16 @@ func itemAnchor(id int64) string {
 }
 
 // ItemURL points at an item's row on the trip page, so on a long list the
-// browser lands where the parent was working.
-func ItemURL(tripID, itemID int64) string {
-	return TripURL(tripID) + "#" + itemAnchor(itemID)
+// browser lands where the parent was working. Like the two below it keeps the
+// page narrowed to filter.
+func ItemURL(tripID, itemID, filter int64) string {
+	return WithFilter(TripURL(tripID), filter) + "#" + itemAnchor(itemID)
 }
 
-func saveItemURL(tripID, itemID int64) string {
-	return fmt.Sprintf("/trips/%d/items/%d", tripID, itemID)
+func saveItemURL(tripID, itemID, filter int64) string {
+	return WithFilter(fmt.Sprintf("/trips/%d/items/%d", tripID, itemID), filter)
 }
 
-func removeItemURL(tripID, itemID int64) string {
-	return fmt.Sprintf("/trips/%d/items/%d/delete", tripID, itemID)
+func removeItemURL(tripID, itemID, filter int64) string {
+	return WithFilter(fmt.Sprintf("/trips/%d/items/%d/delete", tripID, itemID), filter)
 }

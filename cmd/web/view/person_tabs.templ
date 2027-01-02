@@ -1,0 +1,122 @@
+package view
+
+import "github.com/Zigelzi/roundtrip/internal/packing"
+
+// personTabsID is the id of the scrolling row, the part of personTabs that a
+// reply can update.
+const personTabsID = "person-tabs"
+
+// personTab is one tab: a link that narrows the page to a person, or to
+// everyone. Count is the packed count under the name; without it (nil) the tab
+// shows the name only.
+type personTab struct {
+	URL     string
+	Name    string
+	Current bool
+	Count   *packing.Progress
+}
+
+// empty says a tab with a count has nothing to count.
+func (t personTab) empty() bool {
+	return t.Count != nil && t.Count.Total == 0
+}
+
+// personTabs narrows a page to one person, the Family bucket or everyone. The
+// tabs are plain links, so the choice lives in the URL. They are one row that
+// scrolls sideways, in a white band that scrolls away with the page. A shade
+// marks each side that has more tabs.
+//
+// The script puts the current tab in the middle when the page opens, before the
+// row is first drawn, and keeps the shades true. It does not run after a swap,
+// so the row then stays where the parent left it. Without JavaScript the row
+// still scrolls, but shows no shades.
+templ personTabs(tabs []personTab) {
+	<nav aria-label="Whose things to show" class="relative -mx-4 border-b border-line bg-surface">
+		@personTabRow(tabs, false)
+		<span data-shade="left" aria-hidden="true" hidden class="pointer-events-none absolute inset-y-0 left-0 w-8 bg-linear-to-r from-ink/30 to-transparent"></span>
+		<span data-shade="right" aria-hidden="true" hidden class="pointer-events-none absolute inset-y-0 right-0 w-8 bg-linear-to-l from-ink/30 to-transparent"></span>
+		<script>
+			(() => {
+				const nav = document.currentScript.parentElement;
+				const row = nav.querySelector("#person-tabs");
+				const left = nav.querySelector("[data-shade=left]");
+				const right = nav.querySelector("[data-shade=right]");
+				// The 1px allows for scroll positions that are not whole pixels.
+				const shade = () => {
+					left.hidden = row.scrollLeft <= 1;
+					right.hidden = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1;
+				};
+				const current = row.querySelector("[aria-current]");
+				row.scrollLeft = current.offsetLeft - (row.clientWidth - current.offsetWidth) / 2;
+				shade();
+				row.addEventListener("scroll", shade, { passive: true });
+				window.addEventListener("resize", shade);
+			})();
+		</script>
+	</nav>
+}
+
+// personTabRow is the scrolling row itself. In a reply (oob) only the tabs
+// inside it are replaced: the row stays the same element, so it keeps its
+// scroll position. It is "relative" so that it also clips the counts' hidden
+// screen-reader text, which is absolutely positioned: without it, the text of
+// the tabs out of sight makes the whole page wider than the phone.
+templ personTabRow(tabs []personTab, oob bool) {
+	<div
+		id={ personTabsID }
+		if oob {
+			hx-swap-oob="innerHTML"
+		}
+		class="relative flex overflow-x-auto [scrollbar-width:none]"
+	>
+		for _, t := range tabs {
+			@personTabLink(t)
+		}
+	</div>
+}
+
+// personTabLink marks the tab being viewed with a blue name and underline, and
+// with aria-current for a screen reader. Where tabs have counts, a person with
+// nothing (0/0) has a muted name, so the row also shows who is coming on the
+// trip; the tab stays a link, and the one being viewed is never muted.
+templ personTabLink(t personTab) {
+	if t.Current {
+		<a href={ templ.SafeURL(t.URL) } aria-current="page" class={ personTabClass + " border-primary text-primary" }>
+			<span class="max-w-40 truncate">{ t.Name }</span>
+			if t.Count != nil {
+				@tabCount(*t.Count, "font-medium")
+			}
+		</a>
+	} else {
+		<a href={ templ.SafeURL(t.URL) } class={ personTabClass + " border-transparent", templ.KV("text-ink", !t.empty()), templ.KV("text-muted", t.empty()) }>
+			<span class="max-w-40 truncate">{ t.Name }</span>
+			if t.Count != nil {
+				if isDone(t.Count.Packed, t.Count.Total) {
+					@tabCount(*t.Count, "font-semibold text-packed")
+				} else {
+					@tabCount(*t.Count, "font-medium text-muted")
+				}
+			}
+		</a>
+	}
+}
+
+// tabCount is a tab's "9/16" under its name. The short form is for the eye; a
+// screen reader hears "9 of 16 packed" instead of "9 slash 16". A finished
+// count (not an empty 0/0) has a tick before it, so done is not told by colour
+// alone. On the current tab the count is blue like the name.
+templ tabCount(count packing.Progress, class string) {
+	<span aria-hidden="true" class={ "inline-flex items-center gap-0.5 text-sm tabular-nums " + class }>
+		if isDone(count.Packed, count.Total) {
+			@iconTick("size-3.5 stroke-3")
+		}
+		{ FormatCount(count.Packed) }/{ FormatCount(count.Total) }
+	</span>
+	<span class="sr-only">{ FormatProgress(count.Packed, count.Total) }</span>
+}
+
+// personTabClass makes a tab two ninths of the row, so four and a half fit and
+// the cut-off one shows there are more. A tab grows for a long name. The focus
+// ring is drawn inside the tab, because the scrolling row would clip it.
+const personTabClass = "flex min-h-13 shrink-0 basis-[22.22%] flex-col items-center justify-center " +
+	"border-b-3 px-1 text-[15px] leading-5 font-semibold whitespace-nowrap focus-visible:-outline-offset-2"

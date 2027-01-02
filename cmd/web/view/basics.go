@@ -10,6 +10,40 @@ import (
 // BasicsURL is the page listing every family member's basics.
 const BasicsURL = "/basics"
 
+// BasicsPageData is everything the basics page shows. Filter is the member the
+// page is narrowed to, or 0 for everyone.
+type BasicsPageData struct {
+	Members []MemberBasics
+	Filter  int64
+	Edit    BasicEdit
+}
+
+// Shown is the sections on screen: everyone's, or only the one the page is
+// narrowed to.
+func (p BasicsPageData) Shown() []MemberBasics {
+	if p.Filter == 0 {
+		return p.Members
+	}
+	for _, m := range p.Members {
+		if m.ID == p.Filter {
+			return []MemberBasics{m}
+		}
+	}
+	return nil
+}
+
+// basicsTabs is the basics page's tabs: everyone, then each member in the order
+// of their sections.
+func basicsTabs(p BasicsPageData) []personTab {
+	tabs := []personTab{{URL: BasicsURL, Name: "Everyone", Current: p.Filter == 0}}
+	for _, m := range p.Members {
+		tabs = append(tabs, personTab{
+			URL: WithFilter(BasicsURL, m.ID), Name: m.Name, Current: p.Filter == m.ID,
+		})
+	}
+	return tabs
+}
+
 // MemberBasics is one family member's section on the basics page.
 type MemberBasics struct {
 	ID     int64
@@ -67,24 +101,28 @@ func basicAnchor(id int64) string {
 
 // BasicURL points at a basic's row, so the browser lands where the parent
 // was working.
-func BasicURL(id int64) string {
-	return BasicsURL + "#" + basicAnchor(id)
+func BasicURL(id, filter int64) string {
+	return WithFilter(BasicsURL, filter) + "#" + basicAnchor(id)
 }
 
-func basicSaveURL(id int64) string {
-	return fmt.Sprintf("%s/%d", BasicsURL, id)
+func basicSaveURL(id, filter int64) string {
+	return WithFilter(fmt.Sprintf("%s/%d", BasicsURL, id), filter)
 }
 
-// MemberBasicsURL points at a member's section, so the browser lands where
-// the parent was working.
-func MemberBasicsURL(memberID int64) string {
+// MemberBasicsURL is where adding or removing a basic comes back to: the
+// member's section, where the parent was working. A narrowed page opens at its
+// top, since a jump to its only section would hide the tabs.
+func MemberBasicsURL(memberID, filter int64) string {
+	if filter != 0 {
+		return WithFilter(BasicsURL, filter)
+	}
 	return BasicsURL + "#" + memberAnchor(memberID)
 }
 
-func addBasicURL(memberID int64) string {
-	return fmt.Sprintf("/members/%d/basics", memberID)
+func addBasicURL(memberID, filter int64) string {
+	return WithFilter(fmt.Sprintf("/members/%d/basics", memberID), filter)
 }
 
-func removeBasicURL(id int64) string {
-	return fmt.Sprintf("%s/%d/delete", BasicsURL, id)
+func removeBasicURL(id, filter int64) string {
+	return WithFilter(fmt.Sprintf("%s/%d/delete", BasicsURL, id), filter)
 }

@@ -143,11 +143,35 @@ func TestTransitionNamesOnTheTripPageAreUnique(t *testing.T) {
 			t.Errorf("%s: the name row has no transition name: %s", name, heading)
 		}
 	}
+	assertUniqueTransitionNames(t, body)
+}
+
+func assertUniqueTransitionNames(t *testing.T, body string) {
+	t.Helper()
 	seen := map[string]bool{}
 	for _, m := range regexp.MustCompile(`view-transition-name: ?([\w-]+)`).FindAllStringSubmatch(body, -1) {
 		if seen[m[1]] {
 			t.Errorf("transition name %q is used twice", m[1])
 		}
 		seen[m[1]] = true
+	}
+}
+
+// Milestone 25: the tab row must hold its own hidden screen-reader counts.
+// They are absolutely positioned, so unless the row is positioned too, the ones
+// scrolled out of sight make the whole page wider than the phone, and the name
+// then no longer stays at the top. A Go test cannot measure the page, so this
+// checks the class that prevents it.
+func TestTabRowDoesNotWidenThePage(t *testing.T) {
+	app, database := newTestApp(t)
+	tripID := insertTrip(t, database, "Parainen", "2026-09-20", 3)
+	insertItem(t, database, tripID, "Parent 1", "Socks", 4)
+
+	row := tagWith(t, get(t, app, packURLFor(tripID)), `id="person-tabs"`, "<div")
+
+	for _, class := range []string{"relative", "overflow-x-auto"} {
+		if !hasClass(t, row, class) {
+			t.Errorf("the tab row has no %s: %s", class, row)
+		}
 	}
 }

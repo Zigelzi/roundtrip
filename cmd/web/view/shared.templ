@@ -2,8 +2,8 @@ package view
 
 import "strconv"
 
-// Pieces used by more than one page: the page frame (cards, sticky header,
-// jump links), form controls and the row-editing pattern shared by the trip
+// Pieces used by more than one page: the page frame (cards, a fixed
+// name), form controls and the row-editing pattern shared by the trip
 // and basics pages. A piece used by one page only stays in that page's file.
 
 // Buttons. Primary is the one solid button on a screen: when two compete,
@@ -45,8 +45,8 @@ const sectionClass = "-mx-4 bg-surface sm:mx-0 sm:rounded-card"
 const barClass = "-mx-4 -mt-4 border-b border-line bg-surface"
 
 // topBarClass is barClass kept at the top while a long list scrolls under
-// it. It is kept to a title row and one row of jump links: on a phone with
-// the keyboard open, every pixel it takes is a pixel less of the list.
+// it. Only the add view uses it. It is kept slim: on a phone with the keyboard
+// open, every pixel it takes is a pixel less of the list.
 const topBarClass = "sticky top-0 z-10 " + barClass
 
 // fixedNameClass keeps the name of the person whose list is on screen at the
@@ -57,29 +57,28 @@ const topBarClass = "sticky top-0 z-10 " + barClass
 // otherwise show over it.
 const fixedNameClass = "sticky top-0 z-10 bg-surface"
 
-// anchorClass is on everything the basics page jumps to by its #id (a section,
-// a row), so it lands just below the sticky header instead of under it. It is
-// the header's height (about 117px: a 64px title row, 44px jump links and
-// their 8px gap) plus a little room; change the two together. The title and
-// dates are cut to one line each so that height stays fixed: a long
-// destination that wrapped would push every jump under the header.
-const anchorClass = "scroll-mt-32"
-
-// jumpLinks are plain #anchor links to each member's section, in page order, so
-// a parent can skip past everyone else's items. One equal-width button per
-// member keeps them on a single line, since a second line in the sticky header
-// would cost list space on every screen; a long name is cut short with an
-// ellipsis. They carry no item count: five counts do not fit at phone width,
-// and the header is not swapped when an item is added, so a count would go
-// stale. They are 44px high, under the usual 48px, to keep the header slim. The
-// basics page uses them too.
-templ jumpLinks(members []MemberLink) {
-	<nav class="grid grid-flow-col auto-cols-fr gap-1.5 px-4 pb-2">
-		for _, m := range members {
-			<a href={ templ.SafeURL("#" + memberAnchor(m.ID)) } class="flex min-h-11 min-w-0 items-center justify-center rounded-chip border border-line-strong bg-surface px-1 text-sm font-semibold text-ink"><span class="truncate">{ m.Name }</span></a>
-		}
-	</nav>
+// personNameRow is the heading of a person's list on the trip and basics pages:
+// the name, and how many things are on the list. The count is inside the <h2>,
+// which tests read as the person's heading. The row stays at the top while the
+// list scrolls, and has a transition name of its own so that the rows do not
+// pass over it while one opens or closes. Its bottom line is its own, not the
+// list's, so it stays with it; a long name is cut to one line, as
+// rowAnchorClass counts on its height.
+templ personNameRow(memberID int64, name string, count int) {
+	<h2
+		style={ transitionName(memberAnchor(memberID) + "-name") }
+		class={ fixedNameClass, "flex items-baseline justify-between gap-3 px-4 py-2.5 text-lg font-bold", templ.KV("border-b border-line", count > 0) }
+	>
+		<span class="truncate">{ name }</span>
+		<span class="shrink-0 text-sm font-normal text-muted tabular-nums">{ FormatItemCount(count) }</span>
+	</h2>
 }
+
+// rowAnchorClass is on every row the trip and basics pages jump to by its #id,
+// so it lands just below the person's fixed name instead of under it: the name
+// row's 49px plus a little room; change the two together. A jump to a person
+// needs none, since the name is the first thing in their section.
+const rowAnchorClass = "scroll-mt-14"
 
 // inputClass keeps inputs large enough to tap and at 16px text, which stops
 // iOS from zooming in on focus.

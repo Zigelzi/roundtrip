@@ -7,13 +7,19 @@ import (
 	"github.com/Zigelzi/roundtrip/internal/packing"
 )
 
-// BasicsPage lists each family member's basics, in the order a new trip gets
-// them. It is laid out like the trip page, except that its header with the jump
-// links stays at the top instead of each person's name (22/Q3). Each member is
-// one <section data-member="Name"> card.
-templ BasicsPage(members []MemberBasics, edit BasicEdit) {
+// BasicsPage lists each family member's basics, or one member's when narrowed,
+// in the order a new trip gets them. It is laid out and scrolls like the trip
+// page: the header and the tabs scroll away, and the name of the person whose
+// basics are on screen stays at the top. Each member is one
+// <section data-member="Name"> card. Every address the page writes keeps it
+// narrowed.
+//
+// Each tab is a page of its own in the phone's history. The pageshow script
+// reloads one that back restored as it was left, so it shows what was changed
+// under another tab meanwhile.
+templ BasicsPage(page BasicsPageData) {
 	@Layout("Basics") {
-		<header class={ topBarClass } style={ transitionName("trip-header") }>
+		<header class={ barClass }>
 			<div class="flex min-h-16 items-center gap-1 py-2 pr-4 pl-1">
 				@backLink("/", "Back to trips")
 				<div class="min-w-0 grow">
@@ -21,60 +27,53 @@ templ BasicsPage(members []MemberBasics, edit BasicEdit) {
 					<p class="truncate text-sm text-muted">Every new trip starts with these.</p>
 				</div>
 			</div>
-			@jumpLinks(basicsLinks(members))
 		</header>
+		@personTabs(basicsTabs(page))
 		<div id={ basicsItemsID } class="mt-2 space-y-2">
-			for _, m := range members {
+			for _, m := range page.Shown() {
 				<section
 					id={ memberAnchor(m.ID) }
 					data-member={ m.Name }
 					style={ sectionTransition(memberAnchor(m.ID)) }
-					class={ sectionClass + " " + anchorClass }
+					class={ sectionClass }
 				>
-					<h2 class="flex items-baseline justify-between gap-3 px-4 pt-4 pb-2.5 text-lg font-bold">
-						{ m.Name }
-						<span
-							class="text-sm font-normal text-muted tabular-nums"
-						>{ FormatItemCount(len(m.Basics)) }</span>
-					</h2>
+					@personNameRow(m.ID, m.Name, len(m.Basics))
 					if len(m.Basics) == 0 {
 						<p class="px-4 pb-4 text-[15px] text-muted">No basics yet.</p>
 					} else {
-						<ul class="divide-y divide-line border-t border-line">
+						<ul class="divide-y divide-line">
 							for _, b := range m.Basics {
-								if b.ID == edit.ID {
-									@editBasicRow(b, edit)
+								if b.ID == page.Edit.ID {
+									@editBasicRow(page, b)
 								} else {
-									@basicRow(b, edit.ID != 0)
+									@basicRow(page, b)
 								}
 							}
 						</ul>
 					}
-					@addBasicForm(m)
+					@addBasicForm(page, m)
 				</section>
 			}
 		</div>
+		<script>
+			window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
+		</script>
 	}
-}
-
-func basicsLinks(members []MemberBasics) []MemberLink {
-	links := make([]MemberLink, len(members))
-	for i, m := range members {
-		links[i] = MemberLink{ID: m.ID, Name: m.Name}
-	}
-	return links
 }
 
 // basicRow is a basic and its rule, as the trip page's itemRow: the name and
 // the rule are one button, so a tap anywhere on the row opens it for editing,
 // with the dotted underline as the hint. Opening is a plain GET, so the lock
-// can cover every row. ✕ is its own 48px button at the end. While another row
-// is being edited, the whole row fades and both buttons are disabled.
-templ basicRow(b packing.Basic, locked bool) {
+// can cover every row. The person the page is narrowed to is a hidden field,
+// because the browser drops the query of a GET form's address. ✕ is its own
+// 48px button at the end. While another row is being edited, the whole row
+// fades and both buttons are disabled.
+templ basicRow(page BasicsPageData, b packing.Basic) {
+	{{ locked := page.Edit.ID != 0 }}
 	<li
 		id={ basicAnchor(b.ID) }
 		style={ rowTransition(basicAnchor(b.ID)) }
-		class={ "flex min-h-14 items-stretch pr-1 " + anchorClass + lockedRow(locked) }
+		class={ "flex min-h-14 items-stretch pr-1 " + rowAnchorClass + lockedRow(locked) }
 	>
 		<form
 			method="get"
@@ -83,6 +82,9 @@ templ basicRow(b packing.Basic, locked bool) {
 			{ swapBasics... }
 			class="flex min-w-0 grow"
 		>
+			if page.Filter != 0 {
+				<input type="hidden" name="member" value={ strconv.FormatInt(page.Filter, 10) }/>
+			}
 			<input type="hidden" name="edit" value={ strconv.FormatInt(b.ID, 10) }/>
 			<button
 				type="submit"
@@ -98,8 +100,8 @@ templ basicRow(b packing.Basic, locked bool) {
 		</form>
 		<form
 			method="post"
-			action={ templ.SafeURL(removeBasicURL(b.ID)) }
-			hx-post={ removeBasicURL(b.ID) }
+			action={ templ.SafeURL(removeBasicURL(b.ID, page.Filter)) }
+			hx-post={ removeBasicURL(b.ID, page.Filter) }
 			{ swapBasics... }
 			class="flex"
 		>
@@ -119,11 +121,11 @@ templ basicRow(b packing.Basic, locked bool) {
 // the trip page. Same fields as the edit row: the name, then Per day and
 // Extra, each a stepper. A refused add keeps what was typed and shows the
 // messages under the form.
-templ addBasicForm(m MemberBasics) {
+templ addBasicForm(page BasicsPageData, m MemberBasics) {
 	<form
 		method="post"
-		action={ templ.SafeURL(addBasicURL(m.ID)) }
-		hx-post={ addBasicURL(m.ID) }
+		action={ templ.SafeURL(addBasicURL(m.ID, page.Filter)) }
+		hx-post={ addBasicURL(m.ID, page.Filter) }
 		{ swapBasics... }
 		class="space-y-3 border-t border-line px-4 pt-3 pb-4"
 	>
@@ -174,17 +176,17 @@ templ labelledStepper(label string, f stepperField) {
 // and Save at the right. The name shows only in its field, not also as a title
 // above it, so the form adds the top room the trip page's title row takes.
 // Saving is a plain post that redirects back to the row; Cancel is a link back
-// to the plain page.
-templ editBasicRow(b packing.Basic, edit BasicEdit) {
+// to the page with no row open.
+templ editBasicRow(page BasicsPageData, b packing.Basic) {
 	<li
 		id={ basicAnchor(b.ID) }
 		style={ rowTransition(basicAnchor(b.ID)) }
-		class={ editRowClass + " " + anchorClass }
+		class={ editRowClass + " " + rowAnchorClass }
 	>
 		<form
 			method="post"
-			action={ templ.SafeURL(basicSaveURL(b.ID)) }
-			hx-post={ basicSaveURL(b.ID) }
+			action={ templ.SafeURL(basicSaveURL(b.ID, page.Filter)) }
+			hx-post={ basicSaveURL(b.ID, page.Filter) }
 			{ swapBasics... }
 			class="flex flex-col gap-3 pt-2"
 		>
@@ -194,7 +196,7 @@ templ editBasicRow(b packing.Basic, edit BasicEdit) {
 					type="text"
 					id={ fmt.Sprintf("basic-%d-name", b.ID) }
 					name="name"
-					value={ edit.Name }
+					value={ page.Edit.Name }
 					autocomplete="off"
 					aria-label={ "Name of " + b.Name }
 					class={ inputClass }
@@ -204,7 +206,7 @@ templ editBasicRow(b packing.Basic, edit BasicEdit) {
 				@labelledStepper("Per day", stepperField{
 					ID:    fmt.Sprintf("basic-%d-per-day", b.ID),
 					Name:  "per_day",
-					Value: edit.PerDay,
+					Value: page.Edit.PerDay,
 					Label: "New daily quantity for " + b.Name,
 					Less:  "Decrease daily quantity",
 					More:  "Increase daily quantity",
@@ -212,7 +214,7 @@ templ editBasicRow(b packing.Basic, edit BasicEdit) {
 				@labelledStepper("Extra", stepperField{
 					ID:    fmt.Sprintf("basic-%d-fixed", b.ID),
 					Name:  "fixed",
-					Value: edit.Fixed,
+					Value: page.Edit.Fixed,
 					Label: "New extra quantity for " + b.Name,
 					Less:  "Decrease extra",
 					More:  "Increase extra",
@@ -220,15 +222,15 @@ templ editBasicRow(b packing.Basic, edit BasicEdit) {
 			</div>
 			<div class="flex justify-end gap-2">
 				<a
-					href={ templ.SafeURL(BasicURL(b.ID)) }
-					hx-get={ BasicsURL }
+					href={ templ.SafeURL(BasicURL(b.ID, page.Filter)) }
+					hx-get={ WithFilter(BasicsURL, page.Filter) }
 					{ swapBasics... }
 					class={ quietButtonClass }
 				>Cancel</a>
 				<button type="submit" class={ primaryButtonClass + " min-w-24" }>Save</button>
 			</div>
 		</form>
-		@errorList(edit.Errors)
+		@errorList(page.Edit.Errors)
 	</li>
 }
 

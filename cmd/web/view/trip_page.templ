@@ -7,11 +7,12 @@ import (
 	"github.com/Zigelzi/roundtrip/internal/packing"
 )
 
-// TripPage shows a trip and each family member's items. Each member is a
-// <section data-member="Name"> with an id for jumping back to it. With
-// page.Edit set, one row is an edit form and every other row is locked.
-// The header scrolls away with the page, jump links included; what stays at
-// the top is the name of the person whose list is on screen (MemberItemList).
+// TripPage shows a trip and each family member's items, or one member's when
+// narrowed. Each member is a <section data-member="Name"> with an id for
+// jumping back to it. With page.Edit set, one row is an edit form and every
+// other row is locked. The header and the tabs scroll away with the page; what
+// stays at the top is the name of the person whose list is on screen
+// (MemberItemList). Every address the page writes keeps it narrowed.
 //
 // The packing button is a bar fixed to the bottom of the screen, outside
 // #trip-items, so opening, saving and cancelling a row leave it alone. The
@@ -36,11 +37,11 @@ templ TripPage(page TripPageData) {
 					<p class="truncate text-sm text-muted">{ FormatDateRange(page.Trip.Departure, page.Trip.DurationDays) } · { FormatDays(page.Trip.DurationDays) }</p>
 				</div>
 			</div>
-			@jumpLinks(tripLinks(page.Members))
 		</header>
+		@personTabs(tripTabs(page))
 		<div id={ tripItemsID } class="mt-2 space-y-2">
-			for _, m := range page.Members {
-				@memberSection(page.Trip.ID, m, page.Edit)
+			for _, m := range page.Shown() {
+				@memberSection(page, m)
 			}
 		</div>
 		<div aria-hidden="true" class="h-19"></div>
@@ -54,11 +55,12 @@ templ TripPage(page TripPageData) {
 // ItemsChanged answers removing an item: the member's list, and the
 // packing bar out of band, since its count changed.
 templ ItemsChanged(page TripPageData, m MemberItems) {
-	@MemberItemList(page.Trip.ID, m, page.Edit)
+	@MemberItemList(page, m)
 	@packingBar(page, true)
 }
 
-// packingBar opens the packing page and says how far packing has got. It steps
+// packingBar opens the packing page, narrowed like this one, and says how far
+// packing the whole trip has got. It steps
 // aside while a field has focus or a row is open: the rule is #packing-bar in
 // tailwind.css, which looks for data-editing on the open row. It has its own
 // view-transition-name: during the edit transition every named row is lifted
@@ -71,7 +73,7 @@ templ packingBar(page TripPageData, oob bool) {
 		class="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface"
 	>
 		<div class="mx-auto max-w-2xl px-4 py-3">
-			<a href={ templ.SafeURL(PackURL(page.Trip.ID)) } class={ primaryButtonClass + " w-full" }>
+			<a href={ templ.SafeURL(WithFilter(PackURL(page.Trip.ID), page.Filter)) } class={ primaryButtonClass + " w-full" }>
 				switch  {
 					case page.Packed == 0:
 						Start packing
@@ -92,80 +94,68 @@ templ packingBar(page TripPageData, oob bool) {
 
 // memberSection is one member's items. Adding happens on the add view, which
 // the row at the end of the list opens.
-templ memberSection(tripID int64, m MemberItems, edit ItemEdit) {
+templ memberSection(page TripPageData, m MemberItems) {
 	<section
 		id={ memberAnchor(m.ID) }
 		data-member={ m.Name }
 		style={ sectionTransition(memberAnchor(m.ID)) }
 		class={ sectionClass }
 	>
-		@MemberItemList(tripID, m, edit)
+		@MemberItemList(page, m)
 	</section>
 }
 
 // MemberItemList is the part of a member's section that htmx swaps after an
 // item is removed: the heading with its item count, the items and the add row.
-// The heading is inside so the count stays right, and the count is inside the
-// <h2>, which tests read as the member's heading. The <h2> stays at the top
-// while the member's list scrolls, with a transition name for the same reason
-// as the packing bar. It stays only as far as this part reaches, so the add row
-// is inside too. Its bottom line is its own, not the list's, so it stays with
-// it; a long name is cut to one line, as itemAnchorClass counts on its height.
+// The heading is inside so the count stays right. It stays at the top only as
+// far as this part reaches, so the add row is inside too.
 // Without JavaScript the forms still work as plain posts with a redirect.
-templ MemberItemList(tripID int64, m MemberItems, edit ItemEdit) {
+templ MemberItemList(page TripPageData, m MemberItems) {
 	<div id={ itemListID(m.ID) }>
-		<h2
-			style={ transitionName(memberAnchor(m.ID) + "-name") }
-			class={ fixedNameClass, "flex items-baseline justify-between gap-3 px-4 py-2.5 text-lg font-bold", templ.KV("border-b border-line", len(m.Items) > 0) }
-		>
-			<span class="truncate">{ m.Name }</span>
-			<span
-				class="shrink-0 text-sm font-normal text-muted tabular-nums"
-			>{ FormatItemCount(len(m.Items)) }</span>
-		</h2>
+		@personNameRow(m.ID, m.Name, len(m.Items))
 		if len(m.Items) == 0 {
 			<p class="px-4 pb-4 text-[15px] text-muted">No items yet.</p>
 		} else {
 			<ul class="divide-y divide-line">
 				for _, it := range m.Items {
-					if it.ID == edit.ItemID {
-						@editItemRow(tripID, it, edit)
+					if it.ID == page.Edit.ItemID {
+						@editItemRow(page, it)
 					} else {
-						@itemRow(tripID, m.ID, it, edit.ItemID != 0)
+						@itemRow(page, m.ID, it)
 					}
 				}
 			</ul>
 		}
-		@addRow(AddURL(tripID, m.ID), m.Name, edit.ItemID != 0)
+		@addRow(tripAddURL(page.Trip.ID, m.ID, page.Filter), m.Name, page.Edit.ItemID != 0)
 	</div>
 }
-
-// itemAnchorClass is on every row the page jumps to by its #id, so it lands
-// just below the person's fixed name instead of under it: the name row's 49px
-// plus a little room; change the two together. A jump to a person needs none,
-// since the name is the first thing in their section.
-const itemAnchorClass = "scroll-mt-14"
 
 // itemRow is an item with its quantity and remove button. The name and the
 // quantity are one button, so a tap anywhere on the row opens it for editing;
 // the dotted underline on the quantity is the hint that it can be tapped.
 // Opening is a plain GET that reloads the page in edit mode for this row (so
-// the lock can cover every member's section) and lands back on the row. ✕ is a
+// the lock can cover every member's section) and lands back on the row. The
+// person the page is narrowed to is a hidden field, because the browser drops
+// the query of a GET form's address. ✕ is a
 // separate 48px button at the end. While another row is being edited, the whole
 // row fades and both buttons are disabled.
-templ itemRow(tripID, memberID int64, it packing.Item, locked bool) {
+templ itemRow(page TripPageData, memberID int64, it packing.Item) {
+	{{ locked := page.Edit.ItemID != 0 }}
 	<li
 		id={ itemAnchor(it.ID) }
 		style={ rowTransition(itemAnchor(it.ID)) }
-		class={ "flex min-h-14 items-stretch pr-1 " + itemAnchorClass + lockedRow(locked) }
+		class={ "flex min-h-14 items-stretch pr-1 " + rowAnchorClass + lockedRow(locked) }
 	>
 		<form
 			method="get"
-			action={ templ.SafeURL(ItemURL(tripID, it.ID)) }
-			hx-get={ TripURL(tripID) }
+			action={ templ.SafeURL(ItemURL(page.Trip.ID, it.ID, 0)) }
+			hx-get={ TripURL(page.Trip.ID) }
 			{ swapTripItems... }
 			class="flex min-w-0 grow"
 		>
+			if page.Filter != 0 {
+				<input type="hidden" name="member" value={ strconv.FormatInt(page.Filter, 10) }/>
+			}
 			<input type="hidden" name="edit" value={ strconv.FormatInt(it.ID, 10) }/>
 			<button
 				type="submit"
@@ -181,8 +171,8 @@ templ itemRow(tripID, memberID int64, it packing.Item, locked bool) {
 		</form>
 		<form
 			method="post"
-			action={ templ.SafeURL(removeItemURL(tripID, it.ID)) }
-			hx-post={ removeItemURL(tripID, it.ID) }
+			action={ templ.SafeURL(removeItemURL(page.Trip.ID, it.ID, page.Filter)) }
+			hx-post={ removeItemURL(page.Trip.ID, it.ID, page.Filter) }
 			hx-target={ "#" + itemListID(memberID) }
 			hx-swap="outerHTML"
 			class="flex"
@@ -207,17 +197,17 @@ templ itemRow(tripID, memberID int64, it packing.Item, locked bool) {
 // change the quantity and the keyboard would cover the stepper. Saving is a
 // plain post that redirects back to the row; Cancel is a link to the plain trip
 // page, back at the same row.
-templ editItemRow(tripID int64, it packing.Item, edit ItemEdit) {
+templ editItemRow(page TripPageData, it packing.Item) {
 	<li
 		id={ itemAnchor(it.ID) }
 		data-editing
 		style={ rowTransition(itemAnchor(it.ID)) }
-		class={ editRowClass + " " + itemAnchorClass }
+		class={ editRowClass + " " + rowAnchorClass }
 	>
 		<form
 			method="post"
-			action={ templ.SafeURL(saveItemURL(tripID, it.ID)) }
-			hx-post={ saveItemURL(tripID, it.ID) }
+			action={ templ.SafeURL(saveItemURL(page.Trip.ID, it.ID, page.Filter)) }
+			hx-post={ saveItemURL(page.Trip.ID, it.ID, page.Filter) }
 			{ swapTripItems... }
 			class="flex flex-col gap-3 pt-2"
 		>
@@ -227,7 +217,7 @@ templ editItemRow(tripID int64, it packing.Item, edit ItemEdit) {
 					type="text"
 					id={ fmt.Sprintf("item-%d-name", it.ID) }
 					name="name"
-					value={ edit.Name }
+					value={ page.Edit.Name }
 					autocomplete="off"
 					aria-label={ "Name of " + it.Name }
 					class={ inputClass }
@@ -237,7 +227,7 @@ templ editItemRow(tripID int64, it packing.Item, edit ItemEdit) {
 				@labelledStepper("Quantity", stepperField{
 					ID:       fmt.Sprintf("item-%d-quantity", it.ID),
 					Name:     "quantity",
-					Value:    edit.Quantity,
+					Value:    page.Edit.Quantity,
 					Label:    "New quantity for " + it.Name,
 					Less:     "Decrease quantity",
 					More:     "Increase quantity",
@@ -248,15 +238,15 @@ templ editItemRow(tripID int64, it packing.Item, edit ItemEdit) {
 			</div>
 			<div class="flex justify-end gap-2">
 				<a
-					href={ templ.SafeURL(ItemURL(tripID, it.ID)) }
-					hx-get={ TripURL(tripID) }
+					href={ templ.SafeURL(ItemURL(page.Trip.ID, it.ID, page.Filter)) }
+					hx-get={ WithFilter(TripURL(page.Trip.ID), page.Filter) }
 					{ swapTripItems... }
 					class={ quietButtonClass }
 				>Cancel</a>
 				<button type="submit" class={ primaryButtonClass + " min-w-24" }>Save</button>
 			</div>
 		</form>
-		@errorList(edit.Errors)
+		@errorList(page.Edit.Errors)
 	</li>
 }
 

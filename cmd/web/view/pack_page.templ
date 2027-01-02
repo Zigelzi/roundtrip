@@ -15,7 +15,7 @@ templ PackPage(page PackPageData) {
 	@Layout("Packing · " + page.Trip.Destination) {
 		<header class={ barClass }>
 			<div class="flex min-h-16 items-center gap-1 py-2 pr-4 pl-1">
-				@backLink(TripURL(page.Trip.ID), "Back to trip")
+				@backLink(WithFilter(TripURL(page.Trip.ID), page.Filter), "Back to trip")
 				<div class="min-w-0 grow">
 					<h1 class="truncate text-lg font-bold">{ page.Trip.Destination }</h1>
 					@PackProgress(page, false)
@@ -27,7 +27,7 @@ templ PackPage(page PackPageData) {
 			<div class={ sectionClass + " mt-2 px-4 pt-4 pb-2" }>
 				<p class="text-muted">Nothing to pack yet.</p>
 				<a
-					href={ templ.SafeURL(TripURL(page.Trip.ID)) }
+					href={ templ.SafeURL(WithFilter(TripURL(page.Trip.ID), page.Filter)) }
 					class={ quietButtonClass + " -ml-3 gap-1" }
 				>
 					Add items to the trip
@@ -35,7 +35,7 @@ templ PackPage(page PackPageData) {
 				</a>
 			</div>
 		} else {
-			@FilterNav(page, false)
+			@personTabs(packTabs(page))
 			<div class="mt-2 space-y-2">
 				for _, m := range page.Shown() {
 					@packMemberSection(page, m)
@@ -108,83 +108,10 @@ templ doneNote() {
 	</p>
 }
 
-// filterNav narrows the page to one person or to the whole family, as plain
-// links, so the choice lives in the URL and survives every tap. The six links
-// do not fit on one line at phone width, so they sit in a three-column grid: it
-// stays tidy however long a FAMILY_NAMES entry is, and unlike a scrolling row
-// it never pushes Family off-screen. It is a white band under the top bar, so
-// it scrolls away with the list. Each pill counts packed out of total for its
-// view, so a parent can pick whose things to pack next. The counts change with
-// every tap, so each reply swaps the row, keeping the page's narrowing so the
-// current pill stays marked.
-templ FilterNav(page PackPageData, oob bool) {
-	<nav id="pack-filter" { oobAttrs(oob)... } class="-mx-4 grid grid-cols-3 gap-2 bg-surface px-4 py-2">
-		@filterLink(PackURL(page.Trip.ID), "Everyone", page.Filter == 0, page.TripPacked, page.TripTotal)
-		for _, m := range page.FilterOrder() {
-			@filterLink(
-				packMemberURL(page.Trip.ID, m.ID),
-				m.Name,
-				page.Filter == m.ID,
-				len(m.Packed),
-				m.Total(),
-			)
-		}
-	</nav>
-}
-
-// filterLink marks the one being viewed in solid blue, so it is obvious whose
-// things are on screen. aria-current carries that to a screen reader as well. A
-// pill with nothing in it (0/0) is dimmed, so the row also shows who is coming
-// on the trip; it stays a link, and the one being viewed is never dimmed. It
-// sinks into the page instead: the canvas grey as its fill, no visible border,
-// muted text (5.4:1). Opacity or a fainter text would read as dimmer but take
-// the text below a readable contrast.
-templ filterLink(url, label string, active bool, packed, total int) {
-	if active {
-		<a
-			href={ templ.SafeURL(url) }
-			aria-current="page"
-			class={ filterPillClass + " border-primary bg-primary text-white" }
-		>
-			<span class="max-w-full truncate">{ label }</span>
-			@pillCount(packed, total, "font-medium text-primary-pale")
-		</a>
-	} else {
-		<a href={ templ.SafeURL(url) } class={ filterPillClass, templ.KV("border-line-strong bg-surface text-ink", total > 0), templ.KV("border-canvas bg-canvas text-muted", total == 0) }>
-			<span class="max-w-full truncate">{ label }</span>
-			if isDone(packed, total) {
-				@pillCount(packed, total, "font-semibold text-packed")
-			} else {
-				@pillCount(packed, total, "font-medium text-muted")
-			}
-		</a>
-	}
-}
-
-// pillCount is a pill's "9/16" under its name. The short form is for the eye; a
-// screen reader hears "9 of 16 packed" instead of "9 slash 16". A finished
-// count (not an empty 0/0) has a tick before it, so done is not told by colour
-// alone. On the active pill the count stays pale on the blue, since green on
-// blue would not read.
-templ pillCount(packed, total int, class string) {
-	<span aria-hidden="true" class={ "inline-flex items-center gap-0.5 text-sm tabular-nums " + class }>
-		if isDone(packed, total) {
-			@iconTick("size-3.5 stroke-3")
-		}
-		{ FormatCount(packed) }/{ FormatCount(total) }
-	</span>
-	<span class="sr-only">{ FormatProgress(packed, total) }</span>
-}
-
-// filterPillClass fills its grid cell and stacks the name over the count,
-// centred, so every pill lines up the same width whatever the label's length.
-const filterPillClass = "flex min-h-14 min-w-0 flex-col items-center justify-center " +
-	"rounded-control border px-2 text-center text-[15px] leading-5 font-semibold"
-
-	// packMemberSection is one member's heading, their packed part right under it,
-	// then their things still to pack, and a row for adding one. The packed part
-	// comes first so "is it in the bag?" is answered without scrolling past the
-	// list. Its id is where the add view's Done lands.
+// packMemberSection is one member's heading, their packed part right under it,
+// then their things still to pack, and a row for adding one. The packed part
+// comes first so "is it in the bag?" is answered without scrolling past the
+// list. Its id is where the add view's Done lands.
 templ packMemberSection(page PackPageData, m PackMember) {
 	<section id={ memberAnchor(m.ID) } data-member={ m.Name } class={ sectionClass }>
 		@PackMemberHead(m, false)
@@ -399,7 +326,7 @@ templ PackChanged(page PackPageData, m PackMember, wholePart bool) {
 	@PackMemberHead(m, true)
 	@PackProgress(page, true)
 	@PackTripBar(page, true)
-	@FilterNav(page, true)
+	@personTabRow(packTabs(page), true)
 }
 
 // toPackRowClass and packedRowClass are a row's tap: its whole width up to

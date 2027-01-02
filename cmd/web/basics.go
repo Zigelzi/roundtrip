@@ -13,50 +13,53 @@ import (
 	"github.com/Zigelzi/roundtrip/internal/packing"
 )
 
-// handleBasics renders the basics page, with ?edit=ID opening one row for
-// editing. Members and their basics come in the order a new trip gets them:
-// members by id, so the Family bucket (the highest id) is last, and each
-// member's basics by position.
+// handleBasics renders the basics page, with ?member=ID narrowing it to one
+// person and ?edit=ID opening one row for editing. Members and their basics come
+// in the order a new trip gets them: members by id, so the Family bucket (the
+// highest id) is last, and each member's basics by position.
 func (app *application) handleBasics(w http.ResponseWriter, r *http.Request) {
-	sections, edit, err := app.basicsPage(r.Context(), view.BasicEdit{ID: editParam(r)})
+	page, err := app.basicsPage(r.Context(), memberFilter(r), view.BasicEdit{ID: editParam(r)})
 	if err != nil {
 		app.serverError(w, "load basics", err)
 		return
 	}
-	app.render(w, r, http.StatusOK, view.BasicsPage(sections, edit))
+	app.render(w, r, http.StatusOK, view.BasicsPage(page))
 }
 
-// basicsPage builds one section per family member with their basics, and
-// returns the edit row to show. The edit row is cleared if its basic no longer
-// exists, and filled from the stored basic unless it holds a refused
-// submission.
-func (app *application) basicsPage(ctx context.Context, edit view.BasicEdit) ([]view.MemberBasics, view.BasicEdit, error) {
+// basicsPage builds one section per family member with their basics. Every
+// member is in it, also when filter narrows what is shown, since the tabs need
+// them. The edit row is cleared if its basic no longer exists, and filled from
+// the stored basic unless it holds a refused submission.
+func (app *application) basicsPage(ctx context.Context, filter int64, edit view.BasicEdit) (view.BasicsPageData, error) {
 	members, err := app.queries.ListFamilyMembers(ctx)
 	if err != nil {
-		return nil, edit, err
+		return view.BasicsPageData{}, err
 	}
 	basics, err := app.queries.ListBasicItems(ctx)
 	if err != nil {
-		return nil, edit, err
+		return view.BasicsPageData{}, err
 	}
-	found := view.BasicEdit{}
-	sections := make([]view.MemberBasics, len(members))
+	page := view.BasicsPageData{
+		Members: make([]view.MemberBasics, len(members)),
+		Filter:  knownMember(members, filter),
+	}
 	for i, m := range members {
-		sections[i] = view.MemberBasics{ID: m.ID, Name: m.Name}
+		section := view.MemberBasics{ID: m.ID, Name: m.Name}
 		for _, b := range basics {
 			if b.FamilyMemberID != m.ID {
 				continue
 			}
-			sections[i].Basics = append(sections[i].Basics, packing.Basic{ID: b.ID, Name: b.Name, PerDay: b.PerDay, Fixed: b.Fixed})
+			section.Basics = append(section.Basics, packing.Basic{ID: b.ID, Name: b.Name, PerDay: b.PerDay, Fixed: b.Fixed})
 			if b.ID == edit.ID {
-				found = edit
-				if !found.Submitted {
-					found.Name, found.PerDay, found.Fixed = b.Name, view.FieldValue(b.PerDay), view.FieldValue(b.Fixed)
+				page.Edit = edit
+				if !edit.Submitted {
+					page.Edit.Name, page.Edit.PerDay, page.Edit.Fixed = b.Name, view.FieldValue(b.PerDay), view.FieldValue(b.Fixed)
 				}
 			}
 		}
+		page.Members[i] = section
 	}
-	return sections, found, nil
+	return page, nil
 }
 
 // handleSaveBasic saves a basic's name, daily quantity and extra quantity. An
@@ -66,7 +69,7 @@ func (app *application) basicsPage(ctx context.Context, edit view.BasicEdit) ([]
 func (app *application) handleSaveBasic(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r, "id")
 	if err != nil {
-		http.Redirect(w, r, view.BasicsURL, http.StatusSeeOther)
+		http.Redirect(w, r, view.WithFilter(view.BasicsURL, memberFilter(r)), http.StatusSeeOther)
 		return
 	}
 	form := view.BasicEdit{
@@ -76,20 +79,20 @@ func (app *application) handleSaveBasic(w http.ResponseWriter, r *http.Request) 
 		PerDay:    strings.TrimSpace(r.PostFormValue("per_day")),
 		Fixed:     strings.TrimSpace(r.PostFormValue("fixed")),
 	}
-	sections, form, err := app.basicsPage(r.Context(), form)
+	page, err := app.basicsPage(r.Context(), memberFilter(r), form)
 	if err != nil {
 		app.serverError(w, "load basics", err)
 		return
 	}
 	// basicsPage drops an edit for a basic that is gone.
-	if form.ID == 0 {
-		http.Redirect(w, r, view.BasicsURL, http.StatusSeeOther)
+	if page.Edit.ID == 0 {
+		http.Redirect(w, r, view.WithFilter(view.BasicsURL, memberFilter(r)), http.StatusSeeOther)
 		return
 	}
-	member := sectionOf(sections, id)
+	member := sectionOf(page.Members, id)
 	perDay, fixed, errs := packing.ValidateBasic(basicInput(form), member.Name, member.Basics, id)
 	if len(errs) > 0 {
-		app.refuseBasic(w, r, sections, form, errs)
+		app.refuseBasic(w, r, page, errs)
 		return
 	}
 
@@ -103,7 +106,7 @@ func (app *application) handleSaveBasic(w http.ResponseWriter, r *http.Request) 
 	// A unique violation is the other parent saving the same name at the same
 	// moment: refuse it like any duplicate.
 	if db.IsUniqueViolation(err) {
-		app.refuseBasic(w, r, sections, form, []string{packing.AlreadyHas(member.Name, form.Name)})
+		app.refuseBasic(w, r, page, []string{packing.AlreadyHas(member.Name, form.Name)})
 		return
 	}
 	if err != nil {
@@ -111,15 +114,15 @@ func (app *application) handleSaveBasic(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if rows == 0 {
-		http.Redirect(w, r, view.BasicsURL, http.StatusSeeOther)
+		http.Redirect(w, r, view.WithFilter(view.BasicsURL, memberFilter(r)), http.StatusSeeOther)
 		return
 	}
-	http.Redirect(w, r, view.BasicURL(id), http.StatusSeeOther)
+	http.Redirect(w, r, view.BasicURL(id, page.Filter), http.StatusSeeOther)
 }
 
-func (app *application) refuseBasic(w http.ResponseWriter, r *http.Request, sections []view.MemberBasics, form view.BasicEdit, errs []string) {
-	form.Errors = errs
-	app.render(w, r, http.StatusUnprocessableEntity, view.BasicsPage(sections, form))
+func (app *application) refuseBasic(w http.ResponseWriter, r *http.Request, page view.BasicsPageData, errs []string) {
+	page.Edit.Errors = errs
+	app.render(w, r, http.StatusUnprocessableEntity, view.BasicsPage(page))
 }
 
 // sectionOf returns the section of the family member who owns basic id.
@@ -147,12 +150,12 @@ func (app *application) handleAddBasic(w http.ResponseWriter, r *http.Request) {
 		app.render(w, r, http.StatusNotFound, view.NotFound("Family member not found"))
 		return
 	}
-	sections, _, err := app.basicsPage(r.Context(), view.BasicEdit{})
+	page, err := app.basicsPage(r.Context(), memberFilter(r), view.BasicEdit{})
 	if err != nil {
 		app.serverError(w, "load basics", err)
 		return
 	}
-	i := slices.IndexFunc(sections, func(m view.MemberBasics) bool { return m.ID == memberID })
+	i := slices.IndexFunc(page.Members, func(m view.MemberBasics) bool { return m.ID == memberID })
 	if i < 0 {
 		app.render(w, r, http.StatusNotFound, view.NotFound("Family member not found"))
 		return
@@ -164,11 +167,11 @@ func (app *application) handleAddBasic(w http.ResponseWriter, r *http.Request) {
 		PerDay:    strings.TrimSpace(r.PostFormValue("per_day")),
 		Fixed:     strings.TrimSpace(r.PostFormValue("fixed")),
 	}
-	perDay, fixed, errs := packing.ValidateBasic(basicInput(form), sections[i].Name, sections[i].Basics, 0)
+	perDay, fixed, errs := packing.ValidateBasic(basicInput(form), page.Members[i].Name, page.Members[i].Basics, 0)
 	if len(errs) > 0 {
 		form.Errors = errs
-		sections[i].Form = form
-		app.render(w, r, http.StatusUnprocessableEntity, view.BasicsPage(sections, view.BasicEdit{}))
+		page.Members[i].Form = form
+		app.render(w, r, http.StatusUnprocessableEntity, view.BasicsPage(page))
 		return
 	}
 	err = app.queries.CreateBasicItem(r.Context(), db.CreateBasicItemParams{
@@ -184,7 +187,7 @@ func (app *application) handleAddBasic(w http.ResponseWriter, r *http.Request) {
 		app.serverError(w, "create basic", err)
 		return
 	}
-	http.Redirect(w, r, view.MemberBasicsURL(memberID), http.StatusSeeOther)
+	http.Redirect(w, r, view.MemberBasicsURL(memberID, page.Filter), http.StatusSeeOther)
 }
 
 // handleRemoveBasic removes a basic without asking for confirmation. A basic
@@ -193,17 +196,17 @@ func (app *application) handleAddBasic(w http.ResponseWriter, r *http.Request) {
 func (app *application) handleRemoveBasic(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r, "id")
 	if err != nil {
-		http.Redirect(w, r, view.BasicsURL, http.StatusSeeOther)
+		http.Redirect(w, r, view.WithFilter(view.BasicsURL, memberFilter(r)), http.StatusSeeOther)
 		return
 	}
 	memberID, err := app.queries.DeleteBasicItem(r.Context(), id)
 	if errors.Is(err, sql.ErrNoRows) {
-		http.Redirect(w, r, view.BasicsURL, http.StatusSeeOther)
+		http.Redirect(w, r, view.WithFilter(view.BasicsURL, memberFilter(r)), http.StatusSeeOther)
 		return
 	}
 	if err != nil {
 		app.serverError(w, "delete basic", err)
 		return
 	}
-	http.Redirect(w, r, view.MemberBasicsURL(memberID), http.StatusSeeOther)
+	http.Redirect(w, r, view.MemberBasicsURL(memberID, memberFilter(r)), http.StatusSeeOther)
 }

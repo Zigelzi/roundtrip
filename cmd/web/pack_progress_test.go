@@ -16,8 +16,8 @@ import (
 // The page contract these tests state:
 //   - The trip bar is the element with id "pack-trip-bar", inside the
 //     packing page's header. Each person's heading block (their <h2> and
-//     their bar) has id "pack-head-member-N". The filter row has id
-//     "pack-filter". A tap's reply carries all three out of band, the
+//     their bar) has id "pack-head-member-N". The row of tabs has id
+//     "person-tabs" (25). A tap's reply carries all three out of band, the
 //     heading only for the person whose item moved.
 //   - A bar is two segments, data-bar="packed" and data-bar="prepared", each
 //     with its width as a percentage in an inline style. An empty segment
@@ -25,7 +25,7 @@ import (
 
 const (
 	tripBarID    = "pack-trip-bar"
-	packFilterID = "pack-filter"
+	packFilterID = "person-tabs"
 )
 
 func packHeadID(memberID int64) string {
@@ -291,7 +291,7 @@ func TestFilterPillsShowPackedOutOfTotal(t *testing.T) {
 		t.Errorf("Parent 2's 0/0 pill looks like Family's 0/1 pill; want it dimmed: %s", parent2)
 	}
 
-	// The pill being viewed stays solid blue, even with nothing in it.
+	// The pill being viewed stays marked blue, even with nothing in it.
 	narrowed := packFragment(t, get(t, app, narrowedPackURL(tripID, memberID(t, database, "Parent 2"))), packFilterID)
 	active := tagWith(t, narrowed, `aria-current="page"`, "<a")
 	if !strings.Contains(active, "?member="+fmt.Sprint(memberID(t, database, "Parent 2"))) {
@@ -299,7 +299,7 @@ func TestFilterPillsShowPackedOutOfTotal(t *testing.T) {
 	}
 	familyActive := tagWith(t, packFragment(t, get(t, app, narrowedPackURL(tripID, familyBucketID)), packFilterID), `aria-current="page"`, "<a")
 	if classOf(active) != classOf(familyActive) {
-		t.Errorf("the current pill is styled differently when it shows 0/0; want it solid blue like any current pill: %s", active)
+		t.Errorf("the current pill is styled differently when it shows 0/0; want it like any current pill: %s", active)
 	}
 }
 
